@@ -32,6 +32,25 @@ class OTPResponse(BaseModel):
     otp_code: Optional[str] = None  # Included for development/testing
 
 
+# Category Schemas
+class CategoryCreate(BaseModel):
+    category_name: str = Field(..., min_length=1, description="Category name")
+    category_type: str = Field(..., min_length=1, description="Category type/sector")
+
+
+class CategoryUpdate(BaseModel):
+    category_name: Optional[str] = Field(None, min_length=1, description="Category name")
+    category_type: Optional[str] = Field(None, min_length=1, description="Category type/sector")
+
+
+class CategoryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    category_id: UUID
+    category_name: str
+    category_type: str
+
+
 # Booking Schemas
 class BookingCreate(BaseModel):
     provider_id: UUID
