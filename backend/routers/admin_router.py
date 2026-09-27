@@ -1,11 +1,18 @@
 import uuid
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
+from sqlalchemy import func
 
 from database import get_db
-from models import User
-from schemas import UserListResponse, UserDetail
+from models import User, Booking, Profile
+from schemas import (
+    UserListResponse,
+    UserDetail,
+    AdminBookingItem,
+    AdminBookingListResponse,
+    BookingSummaryResponse,
+)
 from auth import require_admin
 
 router = APIRouter(prefix="/admin", tags=["Admin Management"])
@@ -52,3 +59,109 @@ def get_user_detail(
         )
 
     return user
+
+
+@router.get("/bookings/summary", response_model=BookingSummaryResponse)
+def get_bookings_summary(
+    db: Session = Depends(get_db),
+    admin_user: dict = Depends(require_admin),
+):
+    """
+    Retrieve aggregate statistics for admin dashboard metrics.
+    Includes total bookings, breakdown by status, total revenue, and user counts.
+    """
+    # Total bookings
+    total_bookings = db.query(func.count(Booking.booking_id)).scalar() or 0
+
+    # Bookings by status
+    status_counts = (
+        db.query(Booking.status, func.count(Booking.booking_id))
+        .group_by(Booking.status)
+        .all()
+    )
+    bookings_by_status = {st: count for st, count in status_counts}
+
+    # Total revenue (paid bookings)
+    total_revenue = (
+        db.query(func.sum(Booking.agreed_price))
+        .filter(Booking.status == "paid")
+        .scalar()
+        or 0.0
+    )
+
+    # Users by type
+    user_counts = (
+        db.query(User.user_type, func.count(User.user_id))
+        .group_by(User.user_type)
+        .all()
+    )
+    total_users_by_type = {ut: count for ut, count in user_counts}
+
+    return BookingSummaryResponse(
+        total_bookings=total_bookings,
+        bookings_by_status=bookings_by_status,
+        total_revenue=float(total_revenue),
+        total_users_by_type=total_users_by_type,
+    )
+
+
+@router.get("/bookings", response_model=AdminBookingListResponse)
+def get_all_bookings(
+    skip: int = Query(0, ge=0, description="Number of records to skip"),
+    limit: int = Query(50, ge=1, le=100, description="Maximum number of records to return (max 100)"),
+    status: Optional[str] = Query(
+        None,
+        description="Filter by booking status: pending, accepted, rejected, in_progress, completed, paid, cancelled",
+    ),
+    db: Session = Depends(get_db),
+    admin_user: dict = Depends(require_admin),
+):
+    """
+    Retrieve a paginated list of all bookings across the platform with joined client, provider, and profile details.
+    Only accessible by users with user_type == 'admin'.
+    """
+    ClientUser = aliased(User, name="client_user")
+    ProviderUser = aliased(User, name="provider_user")
+
+    query = (
+        db.query(
+            Booking.booking_id,
+            Booking.status,
+            Booking.agreed_price,
+            Booking.scheduled_time,
+            Booking.completed_at,
+            ClientUser.full_name.label("client_name"),
+            ClientUser.phone_number.label("client_phone"),
+            ProviderUser.full_name.label("provider_name"),
+            ProviderUser.phone_number.label("provider_phone"),
+            Profile.title.label("profile_title"),
+        )
+        .join(ClientUser, Booking.client_id == ClientUser.user_id)
+        .join(ProviderUser, Booking.provider_id == ProviderUser.user_id)
+        .join(Profile, Booking.profile_id == Profile.profile_id)
+    )
+
+    if status:
+        query = query.filter(Booking.status == status.lower())
+
+    total = query.count()
+    results = query.order_by(Booking.scheduled_time.desc()).offset(skip).limit(limit).all()
+
+    # Convert query results to list of dicts for Pydantic parsing
+    bookings_list = [
+        AdminBookingItem(
+            booking_id=r.booking_id,
+            status=r.status,
+            agreed_price=r.agreed_price,
+            scheduled_time=r.scheduled_time,
+            completed_at=r.completed_at,
+            client_name=r.client_name,
+            client_phone=r.client_phone,
+            provider_name=r.provider_name,
+            provider_phone=r.provider_phone,
+            profile_title=r.profile_title,
+        )
+        for r in results
+    ]
+
+    return AdminBookingListResponse(total=total, bookings=bookings_list)

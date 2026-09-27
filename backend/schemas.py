@@ -1,6 +1,6 @@
 from uuid import UUID
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional, List, Dict
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -99,3 +99,30 @@ class UserDetail(BaseModel):
     user_type: str
     created_at: datetime
     profiles: List[ProfileResponse] = []
+
+
+class AdminBookingItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    booking_id: UUID
+    status: str
+    agreed_price: float
+    scheduled_time: datetime
+    completed_at: Optional[datetime] = None
+    client_name: str
+    client_phone: str
+    provider_name: str
+    provider_phone: str
+    profile_title: str
+
+
+class AdminBookingListResponse(BaseModel):
+    total: int
+    bookings: List[AdminBookingItem]
+
+
+class BookingSummaryResponse(BaseModel):
+    total_bookings: int
+    bookings_by_status: Dict[str, int]
+    total_revenue: float
+    total_users_by_type: Dict[str, int]
