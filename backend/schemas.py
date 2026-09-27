@@ -1,0 +1,101 @@
+from uuid import UUID
+from datetime import datetime
+from typing import Optional, List
+from pydantic import BaseModel, Field, ConfigDict
+
+
+class UserSignup(BaseModel):
+    full_name: str = Field(..., min_length=1, description="Full name of the user")
+    phone_number: str = Field(..., description="Phone number of the user")
+    user_type: str = Field(..., description="User role: customer, provider, or admin")
+
+
+class OTPRequest(BaseModel):
+    phone_number: str = Field(..., description="Phone number of the user")
+
+
+class OTPVerify(BaseModel):
+    phone_number: str = Field(..., description="Phone number of the user")
+    otp_code: str = Field(..., min_length=6, max_length=6, description="6-digit OTP code")
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user_id: UUID
+    user_type: str
+
+
+class OTPResponse(BaseModel):
+    message: str
+    phone_number: str
+    otp_code: Optional[str] = None  # Included for development/testing
+
+
+# Booking Schemas
+class BookingCreate(BaseModel):
+    provider_id: UUID
+    profile_id: UUID
+    agreed_price: float = Field(..., gt=0, description="Agreed service price")
+    scheduled_time: datetime
+    description: Optional[str] = None
+
+
+class BookingStatusUpdate(BaseModel):
+    status: str = Field(..., description="Status: accepted, rejected, in_progress, completed, paid, or cancelled")
+
+
+class BookingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    booking_id: UUID
+    client_id: UUID
+    provider_id: UUID
+    profile_id: UUID
+    status: str
+    agreed_price: float
+    scheduled_time: datetime
+    completed_at: Optional[datetime] = None
+
+
+# Admin Schemas
+class ProfileResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    profile_id: UUID
+    user_id: UUID
+    category_id: UUID
+    title: str
+    description: str
+    hourly_rate: Optional[float] = None
+    fixed_rate: Optional[float] = None
+    experience_years: int
+    is_active: bool
+
+
+class UserListItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: UUID
+    full_name: str
+    phone_number: str
+    email: Optional[str] = None
+    user_type: str
+    created_at: datetime
+
+
+class UserListResponse(BaseModel):
+    total: int
+    users: List[UserListItem]
+
+
+class UserDetail(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: UUID
+    full_name: str
+    phone_number: str
+    email: Optional[str] = None
+    user_type: str
+    created_at: datetime
+    profiles: List[ProfileResponse] = []
