@@ -145,3 +145,24 @@ class BookingSummaryResponse(BaseModel):
     bookings_by_status: Dict[str, int]
     total_revenue: float
     total_users_by_type: Dict[str, int]
+
+
+class AdminProviderItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    profile_id: UUID
+    provider_id: UUID
+    provider_name: str
+    provider_phone: str
+    category_name: str
+    title: str
+    description: str
+    hourly_rate: Optional[float] = None
+    fixed_rate: Optional[float] = None
+    experience_years: int
+    is_active: bool
+
+
+class AdminProviderListResponse(BaseModel):
+    total: int
+    providers: List[AdminProviderItem]

@@ -5,13 +5,16 @@ from sqlalchemy.orm import Session, aliased
 from sqlalchemy import func
 
 from database import get_db
-from models import User, Booking, Profile
+from models import User, Booking, Profile, Category
 from schemas import (
     UserListResponse,
     UserDetail,
     AdminBookingItem,
     AdminBookingListResponse,
     BookingSummaryResponse,
+    AdminProviderItem,
+    AdminProviderListResponse,
+    ProfileResponse,
 )
 from auth import require_admin
 
@@ -165,3 +168,86 @@ def get_all_bookings(
     ]
 
     return AdminBookingListResponse(total=total, bookings=bookings_list)
+
+
+@router.get("/providers", response_model=AdminProviderListResponse)
+def get_all_providers(
+    skip: int = Query(0, ge=0, description="Number of records to skip"),
+    limit: int = Query(50, ge=1, le=100, description="Maximum number of records to return (max 100)"),
+    category_id: Optional[uuid.UUID] = Query(None, description="Optional filter by category ID"),
+    is_active: Optional[bool] = Query(None, description="Optional filter by profile active status"),
+    db: Session = Depends(get_db),
+    admin_user: dict = Depends(require_admin),
+):
+    """
+    Retrieve a paginated list of all provider profiles with joined user and category details.
+    Only accessible by users with user_type == 'admin'.
+    """
+    query = (
+        db.query(
+            Profile.profile_id,
+            Profile.user_id.label("provider_id"),
+            User.full_name.label("provider_name"),
+            User.phone_number.label("provider_phone"),
+            Category.category_name,
+            Profile.title,
+            Profile.description,
+            Profile.hourly_rate,
+            Profile.fixed_rate,
+            Profile.experience_years,
+            Profile.is_active,
+        )
+        .join(User, Profile.user_id == User.user_id)
+        .join(Category, Profile.category_id == Category.category_id)
+    )
+
+    if category_id:
+        query = query.filter(Profile.category_id == category_id)
+    if is_active is not None:
+        query = query.filter(Profile.is_active == is_active)
+
+    total = query.count()
+    results = query.order_by(User.full_name.asc()).offset(skip).limit(limit).all()
+
+    providers_list = [
+        AdminProviderItem(
+            profile_id=r.profile_id,
+            provider_id=r.provider_id,
+            provider_name=r.provider_name,
+            provider_phone=r.provider_phone,
+            category_name=r.category_name,
+            title=r.title,
+            description=r.description,
+            hourly_rate=r.hourly_rate,
+            fixed_rate=r.fixed_rate,
+            experience_years=r.experience_years,
+            is_active=r.is_active,
+        )
+        for r in results
+    ]
+
+    return AdminProviderListResponse(total=total, providers=providers_list)
+
+
+@router.patch("/providers/{profile_id}/toggle-active", response_model=ProfileResponse)
+def toggle_provider_active_status(
+    profile_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    admin_user: dict = Depends(require_admin),
+):
+    """
+    Toggle the active status of a provider profile (activate / suspend listing).
+    Only accessible by users with user_type == 'admin'.
+    """
+    profile = db.query(Profile).filter(Profile.profile_id == profile_id).first()
+    if not profile:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Provider profile not found",
+        )
+
+    profile.is_active = not profile.is_active
+    db.commit()
+    db.refresh(profile)
+
+    return profile
