@@ -166,3 +166,34 @@ class AdminProviderItem(BaseModel):
 class AdminProviderListResponse(BaseModel):
     total: int
     providers: List[AdminProviderItem]
+
+
+# Review Schemas
+class ReviewCreate(BaseModel):
+    rating_stars: int = Field(..., ge=1, le=5, description="Rating from 1 to 5 stars")
+    comment_text: Optional[str] = Field(None, description="Optional review comment")
+
+
+class ReviewResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    review_id: UUID
+    booking_id: UUID
+    reviewer_id: UUID
+    reviewee_id: UUID
+    rating_stars: int
+    comment_text: Optional[str] = None
+    created_at: datetime
+    reviewer_name: str
+
+
+class ProviderReviewListResponse(BaseModel):
+    total: int
+    average_rating: float
+    reviews: List[ReviewResponse]
+
+
+class ProviderRatingSummary(BaseModel):
+    profile_id: UUID
+    average_rating: float
+    total_reviews: int
