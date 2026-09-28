@@ -161,6 +161,9 @@ class AdminProviderItem(BaseModel):
     fixed_rate: Optional[float] = None
     experience_years: int
     is_active: bool
+    average_rating: float = 0.0
+    total_reviews: int = 0
+
 
 
 class AdminProviderListResponse(BaseModel):

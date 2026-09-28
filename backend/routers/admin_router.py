@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, aliased
 from sqlalchemy import func
 
 from database import get_db
-from models import User, Booking, Profile, Category
+from models import User, Booking, Profile, Category, Review
 from schemas import (
     UserListResponse,
     UserDetail,
@@ -19,6 +19,7 @@ from schemas import (
 from auth import require_admin
 
 router = APIRouter(prefix="/admin", tags=["Admin Management"])
+
 
 
 @router.get("/users", response_model=UserListResponse)
@@ -176,13 +177,28 @@ def get_all_providers(
     limit: int = Query(50, ge=1, le=100, description="Maximum number of records to return (max 100)"),
     category_id: Optional[uuid.UUID] = Query(None, description="Optional filter by category ID"),
     is_active: Optional[bool] = Query(None, description="Optional filter by profile active status"),
+    sort_by: Optional[str] = Query("name", description="Sort order: 'name', 'rating_asc', or 'rating_desc'"),
     db: Session = Depends(get_db),
     admin_user: dict = Depends(require_admin),
 ):
     """
-    Retrieve a paginated list of all provider profiles with joined user and category details.
+    Retrieve a paginated list of all provider profiles with joined user, category, and review rating details.
     Only accessible by users with user_type == 'admin'.
     """
+    # Aggregated subquery for ratings per provider (matching on Review.reviewee_id == Profile.user_id)
+    rating_subquery = (
+        db.query(
+            Review.reviewee_id.label("reviewee_id"),
+            func.avg(Review.rating_stars).label("avg_rating"),
+            func.count(Review.review_id).label("total_reviews"),
+        )
+        .group_by(Review.reviewee_id)
+        .subquery()
+    )
+
+    avg_rating_col = func.coalesce(rating_subquery.c.avg_rating, 0.0)
+    total_reviews_col = func.coalesce(rating_subquery.c.total_reviews, 0)
+
     query = (
         db.query(
             Profile.profile_id,
@@ -196,9 +212,12 @@ def get_all_providers(
             Profile.fixed_rate,
             Profile.experience_years,
             Profile.is_active,
+            avg_rating_col.label("average_rating"),
+            total_reviews_col.label("total_reviews"),
         )
         .join(User, Profile.user_id == User.user_id)
         .join(Category, Profile.category_id == Category.category_id)
+        .outerjoin(rating_subquery, Profile.user_id == rating_subquery.c.reviewee_id)
     )
 
     if category_id:
@@ -207,7 +226,15 @@ def get_all_providers(
         query = query.filter(Profile.is_active == is_active)
 
     total = query.count()
-    results = query.order_by(User.full_name.asc()).offset(skip).limit(limit).all()
+
+    if sort_by == "rating_desc":
+        query = query.order_by(avg_rating_col.desc(), User.full_name.asc())
+    elif sort_by == "rating_asc":
+        query = query.order_by(avg_rating_col.asc(), User.full_name.asc())
+    else:
+        query = query.order_by(User.full_name.asc())
+
+    results = query.offset(skip).limit(limit).all()
 
     providers_list = [
         AdminProviderItem(
@@ -222,11 +249,14 @@ def get_all_providers(
             fixed_rate=r.fixed_rate,
             experience_years=r.experience_years,
             is_active=r.is_active,
+            average_rating=round(float(r.average_rating), 1),
+            total_reviews=int(r.total_reviews),
         )
         for r in results
     ]
 
     return AdminProviderListResponse(total=total, providers=providers_list)
+
 
 
 @router.patch("/providers/{profile_id}/toggle-active", response_model=ProfileResponse)

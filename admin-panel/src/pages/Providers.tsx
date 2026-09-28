@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Star } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
 
 interface CategoryItem {
@@ -19,6 +20,8 @@ interface AdminProviderItem {
   fixed_rate: number | null;
   experience_years: number;
   is_active: boolean;
+  average_rating: number;
+  total_reviews: number;
 }
 
 export const Providers: React.FC = () => {
@@ -33,6 +36,7 @@ export const Providers: React.FC = () => {
   const [limit] = useState<number>(10);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [selectedActiveStatus, setSelectedActiveStatus] = useState<string>(''); // '', 'true', 'false'
+  const [selectedSortBy, setSelectedSortBy] = useState<string>('name'); // 'name', 'rating_desc', 'rating_asc'
 
   // Row-level action loading state
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -57,6 +61,9 @@ export const Providers: React.FC = () => {
       if (selectedActiveStatus !== '') {
         params.is_active = selectedActiveStatus === 'true';
       }
+      if (selectedSortBy) {
+        params.sort_by = selectedSortBy;
+      }
       const response = await axiosClient.get('/admin/providers', { params });
       setProviders(response.data.providers || []);
       setTotal(response.data.total || 0);
@@ -65,7 +72,7 @@ export const Providers: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [skip, limit, selectedCategoryId, selectedActiveStatus]);
+  }, [skip, limit, selectedCategoryId, selectedActiveStatus, selectedSortBy]);
 
   useEffect(() => {
     fetchCategories();
@@ -82,6 +89,11 @@ export const Providers: React.FC = () => {
 
   const handleStatusFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedActiveStatus(e.target.value);
+    setSkip(0);
+  };
+
+  const handleSortFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setSelectedSortBy(e.target.value);
     setSkip(0);
   };
 
@@ -123,6 +135,12 @@ export const Providers: React.FC = () => {
     return 'N/A';
   };
 
+  const getRatingColor = (rating: number) => {
+    if (rating >= 4.0) return 'text-emerald-400';
+    if (rating >= 3.0) return 'text-amber-400';
+    return 'text-red-400';
+  };
+
   const startCount = total > 0 ? skip + 1 : 0;
   const endCount = Math.min(skip + limit, total);
 
@@ -133,7 +151,7 @@ export const Providers: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight">Providers Management</h1>
           <p className="text-sm text-slate-400 mt-1">
-            Review service provider profiles, rates, and toggle active listing status.
+            Review service provider profiles, rates, ratings, and toggle active listing status.
           </p>
         </div>
 
@@ -173,6 +191,22 @@ export const Providers: React.FC = () => {
               <option value="false">Inactive</option>
             </select>
           </div>
+
+          {/* Sort By Filter */}
+          <div className="flex items-center space-x-2">
+            <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Sort by:
+            </label>
+            <select
+              value={selectedSortBy}
+              onChange={handleSortFilterChange}
+              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            >
+              <option value="name">Name (A-Z)</option>
+              <option value="rating_desc">Highest Rated</option>
+              <option value="rating_asc">Lowest Rated</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -210,6 +244,7 @@ export const Providers: React.FC = () => {
                   <th className="px-6 py-4 font-semibold">Service Title</th>
                   <th className="px-6 py-4 font-semibold">Rate</th>
                   <th className="px-6 py-4 font-semibold">Experience</th>
+                  <th className="px-6 py-4 font-semibold">Rating</th>
                   <th className="px-6 py-4 font-semibold">Status</th>
                   <th className="px-6 py-4 font-semibold text-right">Action</th>
                 </tr>
@@ -246,6 +281,21 @@ export const Providers: React.FC = () => {
                     {/* Experience */}
                     <td className="px-6 py-4 text-slate-300 whitespace-nowrap">
                       {p.experience_years} {p.experience_years === 1 ? 'year' : 'years'}
+                    </td>
+
+                    {/* Rating */}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {p.total_reviews > 0 ? (
+                        <div className="flex items-center space-x-1">
+                          <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                          <span className={`font-semibold text-sm ${getRatingColor(p.average_rating)}`}>
+                            {p.average_rating.toFixed(1)}
+                          </span>
+                          <span className="text-xs text-slate-400">({p.total_reviews})</span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-500 italic">No reviews yet</span>
+                      )}
                     </td>
 
                     {/* Status Badge */}
@@ -320,3 +370,4 @@ export const Providers: React.FC = () => {
     </div>
   );
 };
+
