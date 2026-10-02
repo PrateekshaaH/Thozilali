@@ -1,5 +1,18 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Star } from 'lucide-react';
+import {
+  Star,
+  Hammer,
+  Zap,
+  Wrench,
+  Scissors,
+  ChefHat,
+  BookOpen,
+  PaintBucket,
+  Car,
+  Sparkles,
+  Truck,
+  Briefcase,
+} from 'lucide-react';
 import axiosClient from '../api/axiosClient';
 
 interface CategoryItem {
@@ -136,9 +149,25 @@ export const Providers: React.FC = () => {
   };
 
   const getRatingColor = (rating: number) => {
-    if (rating >= 4.0) return 'text-emerald-400';
-    if (rating >= 3.0) return 'text-amber-400';
-    return 'text-red-400';
+    if (rating >= 4.0) return 'text-[#145A2D]';
+    if (rating >= 3.0) return 'text-[#8C6200]';
+    return 'text-[#9B2C2C]';
+  };
+
+  // Helper function to resolve category icon by name
+  const getCategoryIcon = (categoryName: string) => {
+    const name = (categoryName || '').toLowerCase().trim();
+    if (name.includes('carpenter') || name.includes('carpentry')) return Hammer;
+    if (name.includes('electrical') || name.includes('electrician')) return Zap;
+    if (name.includes('plumbing') || name.includes('plumber')) return Wrench;
+    if (name.includes('tailor') || name.includes('tailoring')) return Scissors;
+    if (name.includes('cook') || name.includes('cooking') || name.includes('chef')) return ChefHat;
+    if (name.includes('tutor') || name.includes('tutoring')) return BookOpen;
+    if (name.includes('paint') || name.includes('painting')) return PaintBucket;
+    if (name.includes('mechanic') || name.includes('mechanics')) return Car;
+    if (name.includes('clean') || name.includes('cleaning')) return Sparkles;
+    if (name.includes('deliver') || name.includes('delivery')) return Truck;
+    return Briefcase;
   };
 
   const startCount = total > 0 ? skip + 1 : 0;
@@ -149,8 +178,10 @@ export const Providers: React.FC = () => {
       {/* Header & Filter Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Providers Management</h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <h1 className="text-2xl font-serif font-bold text-[#1A1412] tracking-tight">
+            Providers Management
+          </h1>
+          <p className="text-sm text-[#6B5D56] mt-1">
             Review service provider profiles, rates, ratings, and toggle active listing status.
           </p>
         </div>
@@ -159,13 +190,13 @@ export const Providers: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           {/* Category Filter */}
           <div className="flex items-center space-x-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[#6B5D56]">
               Category:
             </label>
             <select
               value={selectedCategoryId}
               onChange={handleCategoryFilterChange}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="bg-[#FFFCEF] border border-[#E8DFD3] text-[#1A1412] text-xs rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#7A1F3D] focus:border-transparent transition"
             >
               <option value="">All Categories</option>
               {categories.map((c) => (
@@ -178,13 +209,13 @@ export const Providers: React.FC = () => {
 
           {/* Active Status Filter */}
           <div className="flex items-center space-x-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[#6B5D56]">
               Status:
             </label>
             <select
               value={selectedActiveStatus}
               onChange={handleStatusFilterChange}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="bg-[#FFFCEF] border border-[#E8DFD3] text-[#1A1412] text-xs rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#7A1F3D] focus:border-transparent transition"
             >
               <option value="">All Statuses</option>
               <option value="true">Active</option>
@@ -194,13 +225,13 @@ export const Providers: React.FC = () => {
 
           {/* Sort By Filter */}
           <div className="flex items-center space-x-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[#6B5D56]">
               Sort by:
             </label>
             <select
               value={selectedSortBy}
               onChange={handleSortFilterChange}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="bg-[#FFFCEF] border border-[#E8DFD3] text-[#1A1412] text-xs rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#7A1F3D] focus:border-transparent transition"
             >
               <option value="name">Name (A-Z)</option>
               <option value="rating_desc">Highest Rated</option>
@@ -212,11 +243,11 @@ export const Providers: React.FC = () => {
 
       {/* Error Banner */}
       {error && (
-        <div className="bg-red-950/60 border border-red-800 text-red-300 text-sm rounded-xl p-4 flex justify-between items-center">
+        <div className="bg-[#FDE8E8] border border-[#F8B4B4] text-[#9B2C2C] text-sm rounded-2xl p-4 flex justify-between items-center">
           <span>{error}</span>
           <button
             onClick={fetchProviders}
-            className="text-xs bg-red-900 hover:bg-red-800 px-3 py-1.5 rounded-md font-medium text-white transition"
+            className="text-xs bg-[#9B2C2C] hover:bg-[#782323] px-3 py-1.5 rounded-xl font-medium text-white transition cursor-pointer"
           >
             Retry
           </button>
@@ -224,20 +255,20 @@ export const Providers: React.FC = () => {
       )}
 
       {/* Data Table */}
-      <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl overflow-hidden shadow-xl">
+      <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl overflow-hidden shadow-sm">
         {loading ? (
-          <div className="flex flex-col items-center justify-center p-12 space-y-3 text-slate-400">
-            <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+          <div className="flex flex-col items-center justify-center p-12 space-y-3 text-[#6B5D56]">
+            <div className="w-8 h-8 border-4 border-[#7A1F3D] border-t-transparent rounded-full animate-spin"></div>
             <span className="text-sm font-medium">Loading service providers...</span>
           </div>
         ) : providers.length === 0 ? (
-          <div className="p-12 text-center text-slate-400">
+          <div className="p-12 text-center text-[#6B5D56]">
             No provider profiles found matching the selected filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="bg-slate-900/80 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-700/80">
+            <table className="w-full text-left text-sm text-[#1A1412]">
+              <thead className="bg-[#F5EFE0] text-xs uppercase tracking-wider text-[#6B5D56] border-b border-[#E8DFD3]">
                 <tr>
                   <th className="px-6 py-4 font-semibold">Provider</th>
                   <th className="px-6 py-4 font-semibold">Category</th>
@@ -249,118 +280,122 @@ export const Providers: React.FC = () => {
                   <th className="px-6 py-4 font-semibold text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-700/50">
-                {providers.map((p) => (
-                  <tr key={p.profile_id} className="hover:bg-slate-700/40 transition">
-                    {/* Provider Name & Phone */}
-                    <td className="px-6 py-4">
-                      <div className="font-medium text-white">{p.provider_name}</div>
-                      <div className="font-mono text-xs text-slate-400">{p.provider_phone}</div>
-                    </td>
+              <tbody className="divide-y divide-[#E8DFD3]/60">
+                {providers.map((p) => {
+                  const IconComp = getCategoryIcon(p.category_name);
+                  return (
+                    <tr key={p.profile_id} className="hover:bg-[#FFFCEF] transition">
+                      {/* Provider Name & Phone */}
+                      <td className="px-6 py-4">
+                        <div className="font-semibold text-[#1A1412]">{p.provider_name}</div>
+                        <div className="font-mono text-xs text-[#6B5D56]">{p.provider_phone}</div>
+                      </td>
 
-                    {/* Category */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="inline-block px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-xs text-indigo-300 font-mono">
-                        {p.category_name}
-                      </span>
-                    </td>
+                      {/* Category Badge with Icon */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-[#F9EBEF] text-[#7A1F3D] border border-[#E8C4D0] text-xs font-semibold">
+                          <IconComp className="w-3.5 h-3.5 shrink-0" />
+                          <span>{p.category_name}</span>
+                        </span>
+                      </td>
 
-                    {/* Service Title */}
-                    <td className="px-6 py-4 max-w-xs">
-                      <div className="font-medium text-slate-200 truncate">{p.title}</div>
-                      <div className="text-xs text-slate-400 line-clamp-1 truncate">
-                        {p.description}
-                      </div>
-                    </td>
-
-                    {/* Rate */}
-                    <td className="px-6 py-4 font-semibold text-emerald-400 whitespace-nowrap">
-                      {formatRate(p.hourly_rate, p.fixed_rate)}
-                    </td>
-
-                    {/* Experience */}
-                    <td className="px-6 py-4 text-slate-300 whitespace-nowrap">
-                      {p.experience_years} {p.experience_years === 1 ? 'year' : 'years'}
-                    </td>
-
-                    {/* Rating */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {p.total_reviews > 0 ? (
-                        <div className="flex items-center space-x-1">
-                          <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-                          <span className={`font-semibold text-sm ${getRatingColor(p.average_rating)}`}>
-                            {p.average_rating.toFixed(1)}
-                          </span>
-                          <span className="text-xs text-slate-400">({p.total_reviews})</span>
+                      {/* Service Title */}
+                      <td className="px-6 py-4 max-w-xs">
+                        <div className="font-semibold text-[#1A1412] truncate">{p.title}</div>
+                        <div className="text-xs text-[#6B5D56] line-clamp-1 truncate">
+                          {p.description}
                         </div>
-                      ) : (
-                        <span className="text-xs text-slate-500 italic">No reviews yet</span>
-                      )}
-                    </td>
+                      </td>
 
-                    {/* Status Badge */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {p.is_active ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800">
-                          Active
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
-                          Inactive
-                        </span>
-                      )}
-                    </td>
+                      {/* Rate */}
+                      <td className="px-6 py-4 font-semibold text-[#145A2D] whitespace-nowrap">
+                        {formatRate(p.hourly_rate, p.fixed_rate)}
+                      </td>
 
-                    {/* Toggle Action Button */}
-                    <td className="px-6 py-4 text-right whitespace-nowrap">
-                      <button
-                        disabled={togglingId === p.profile_id}
-                        onClick={() => handleToggleActive(p.profile_id, p.is_active)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition disabled:opacity-50 ${
-                          p.is_active
-                            ? 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
-                            : 'bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border-emerald-800'
-                        }`}
-                      >
-                        {togglingId === p.profile_id ? (
-                          <span className="flex items-center space-x-1">
-                            <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
-                            <span>Updating...</span>
-                          </span>
-                        ) : p.is_active ? (
-                          'Deactivate'
+                      {/* Experience */}
+                      <td className="px-6 py-4 text-[#6B5D56] whitespace-nowrap text-xs">
+                        {p.experience_years} {p.experience_years === 1 ? 'year' : 'years'}
+                      </td>
+
+                      {/* Rating */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {p.total_reviews > 0 ? (
+                          <div className="flex items-center space-x-1">
+                            <Star className="w-4 h-4 text-[#D97706] fill-[#D97706]" />
+                            <span className={`font-semibold text-sm ${getRatingColor(p.average_rating)}`}>
+                              {p.average_rating.toFixed(1)}
+                            </span>
+                            <span className="text-xs text-[#6B5D56]">({p.total_reviews})</span>
+                          </div>
                         ) : (
-                          'Activate'
+                          <span className="text-xs text-[#6B5D56] italic">No reviews yet</span>
                         )}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+
+                      {/* Status Badge */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {p.is_active ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E3F4E8] text-[#145A2D] border border-[#B6E4C4]">
+                            Active
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F3EFE9] text-[#786B63] border border-[#DDD3C7]">
+                            Inactive
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Toggle Action Button */}
+                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                        <button
+                          disabled={togglingId === p.profile_id}
+                          onClick={() => handleToggleActive(p.profile_id, p.is_active)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer disabled:opacity-50 ${
+                            p.is_active
+                              ? 'bg-[#FFFCEF] hover:bg-[#FFF8E7] text-[#6B5D56] border-[#E8DFD3]'
+                              : 'bg-[#7A1F3D] hover:bg-[#5E1730] text-white border-transparent shadow-sm'
+                          }`}
+                        >
+                          {togglingId === p.profile_id ? (
+                            <span className="flex items-center space-x-1">
+                              <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
+                              <span>Updating...</span>
+                            </span>
+                          ) : p.is_active ? (
+                            'Deactivate'
+                          ) : (
+                            'Activate'
+                          )}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
 
         {/* Pagination Controls */}
-        <div className="px-6 py-4 bg-slate-900/60 border-t border-slate-700/80 flex items-center justify-between">
-          <span className="text-xs text-slate-400 font-medium">
-            Showing <span className="text-slate-200">{startCount}</span> to{' '}
-            <span className="text-slate-200">{endCount}</span> of{' '}
-            <span className="text-slate-200">{total}</span> providers
+        <div className="px-6 py-4 bg-[#F5EFE0] border-t border-[#E8DFD3] flex items-center justify-between">
+          <span className="text-xs text-[#6B5D56] font-medium">
+            Showing <span className="text-[#1A1412] font-semibold">{startCount}</span> to{' '}
+            <span className="text-[#1A1412] font-semibold">{endCount}</span> of{' '}
+            <span className="text-[#1A1412] font-semibold">{total}</span> providers
           </span>
 
           <div className="flex space-x-2">
             <button
               disabled={skip === 0 || loading}
               onClick={() => setSkip((prev) => Math.max(0, prev - limit))}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="px-3 py-1.5 bg-[#FFFCEF] hover:bg-[#FFF8E7] border border-[#E8DFD3] text-xs font-medium text-[#1A1412] rounded-xl disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
             >
               Previous
             </button>
             <button
               disabled={skip + limit >= total || loading}
               onClick={() => setSkip((prev) => prev + limit)}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="px-3 py-1.5 bg-[#FFFCEF] hover:bg-[#FFF8E7] border border-[#E8DFD3] text-xs font-medium text-[#1A1412] rounded-xl disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
             >
               Next
             </button>
@@ -370,4 +405,3 @@ export const Providers: React.FC = () => {
     </div>
   );
 };
-

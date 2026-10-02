@@ -1,1 +1,39 @@
 @import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-ivory: #FFFCEF;
+    --surface-warm: #FFF8E7;
+    --surface-card: #FFFFFF;
+    --primary-burgundy: #7A1F3D;
+    --primary-burgundy-hover: #5E1730;
+    --primary-burgundy-light: #F9EBEF;
+    --text-primary: #1A1412;
+    --text-muted: #6B5D56;
+    --border-warm: #E8DFD3;
+  }
+
+  body {
+    background-color: var(--bg-ivory);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  h1, h2, h3, .font-serif {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+}
+
+@theme {
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+
+  --color-ivory: #FFFCEF;
+  --color-warm-surface: #FFF8E7;
+  --color-burgundy: #7A1F3D;
+  --color-burgundy-hover: #5E1730;
+  --color-burgundy-light: #F9EBEF;
+  --color-charcoal: #1A1412;
+  --color-warm-gray: #6B5D56;
+  --color-warm-border: #E8DFD3;
+}

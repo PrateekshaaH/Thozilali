@@ -46,24 +46,24 @@ export const Dashboard: React.FC = () => {
     day: 'numeric',
   });
 
-  // Helper for status bar color
+  // Helper for status bar color (harmonized warm palette)
   const getStatusColor = (statusKey: string) => {
     switch (statusKey.toLowerCase()) {
       case 'pending':
-        return 'bg-amber-500';
+        return 'bg-[#D97706]';
       case 'accepted':
-        return 'bg-blue-500';
+        return 'bg-[#2563EB]';
       case 'rejected':
-        return 'bg-red-500';
+        return 'bg-[#DC2626]';
       case 'in_progress':
-        return 'bg-indigo-500';
+        return 'bg-[#7A1F3D]';
       case 'completed':
-        return 'bg-emerald-500';
+        return 'bg-[#16A34A]';
       case 'paid':
-        return 'bg-green-500';
+        return 'bg-[#15803D]';
       case 'cancelled':
       default:
-        return 'bg-slate-500';
+        return 'bg-[#8C7A70]';
     }
   };
 
@@ -75,17 +75,19 @@ export const Dashboard: React.FC = () => {
     <div className="space-y-8">
       {/* Welcome Heading Header */}
       <div>
-        <h1 className="text-3xl font-extrabold text-white tracking-tight">Welcome back</h1>
-        <p className="text-sm text-slate-400 mt-1 font-medium">{todayDateStr}</p>
+        <h1 className="text-3xl font-serif font-bold text-[#1A1412] tracking-tight">
+          Welcome back
+        </h1>
+        <p className="text-sm text-[#6B5D56] mt-1 font-medium">{todayDateStr}</p>
       </div>
 
       {/* Error Alert */}
       {error && (
-        <div className="bg-red-950/60 border border-red-800 text-red-300 text-sm rounded-xl p-4 flex justify-between items-center">
+        <div className="bg-[#FDE8E8] border border-[#F8B4B4] text-[#9B2C2C] text-sm rounded-2xl p-4 flex justify-between items-center">
           <span>{error}</span>
           <button
             onClick={fetchSummary}
-            className="text-xs bg-red-900 hover:bg-red-800 px-3 py-1.5 rounded-md font-medium text-white transition"
+            className="text-xs bg-[#9B2C2C] hover:bg-[#782323] px-3 py-1.5 rounded-xl font-medium text-white transition cursor-pointer"
           >
             Retry
           </button>
@@ -95,93 +97,95 @@ export const Dashboard: React.FC = () => {
       {/* Top Row: 4 Large Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1: Total Bookings */}
-        <div className="bg-slate-800/90 border border-slate-700/80 rounded-xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#6B5D56]">
               Total Bookings
             </span>
-            <div className="w-10 h-10 rounded-lg bg-indigo-950 text-indigo-400 border border-indigo-800/60 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#F9EBEF] text-[#7A1F3D] border border-[#E8C4D0] flex items-center justify-center">
               <Calendar className="w-5 h-5" />
             </div>
           </div>
           {loading ? (
-            <div className="h-9 w-20 bg-slate-700 animate-pulse rounded mt-4"></div>
+            <div className="h-9 w-20 bg-[#E8DFD3] animate-pulse rounded-xl mt-4"></div>
           ) : (
-            <div className="text-3xl font-extrabold text-white mt-4">
+            <div className="text-3xl font-extrabold text-[#1A1412] mt-4">
               {summary?.total_bookings ?? 0}
             </div>
           )}
-          <span className="text-xs text-slate-500 mt-2 font-medium">All platform orders</span>
+          <span className="text-xs text-[#6B5D56] mt-2 font-medium">All platform orders</span>
         </div>
 
         {/* Card 2: Total Revenue */}
-        <div className="bg-slate-800/90 border border-slate-700/80 rounded-xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#6B5D56]">
               Total Revenue
             </span>
-            <div className="w-10 h-10 rounded-lg bg-emerald-950 text-emerald-400 border border-emerald-800/60 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#E3F4E8] text-[#145A2D] border border-[#B6E4C4] flex items-center justify-center">
               <IndianRupee className="w-5 h-5" />
             </div>
           </div>
           {loading ? (
-            <div className="h-9 w-28 bg-slate-700 animate-pulse rounded mt-4"></div>
+            <div className="h-9 w-28 bg-[#E8DFD3] animate-pulse rounded-xl mt-4"></div>
           ) : (
-            <div className="text-3xl font-extrabold text-emerald-400 mt-4">
+            <div className="text-3xl font-extrabold text-[#145A2D] mt-4">
               {formatCurrency(summary?.total_revenue ?? 0)}
             </div>
           )}
-          <span className="text-xs text-slate-500 mt-2 font-medium">Settled & paid bookings</span>
+          <span className="text-xs text-[#6B5D56] mt-2 font-medium">Settled & paid bookings</span>
         </div>
 
         {/* Card 3: Total Customers */}
-        <div className="bg-slate-800/90 border border-slate-700/80 rounded-xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#6B5D56]">
               Total Customers
             </span>
-            <div className="w-10 h-10 rounded-lg bg-sky-950 text-sky-400 border border-sky-800/60 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#E8F1F8] text-[#1B5282] border border-[#C2DAEC] flex items-center justify-center">
               <Users className="w-5 h-5" />
             </div>
           </div>
           {loading ? (
-            <div className="h-9 w-20 bg-slate-700 animate-pulse rounded mt-4"></div>
+            <div className="h-9 w-20 bg-[#E8DFD3] animate-pulse rounded-xl mt-4"></div>
           ) : (
-            <div className="text-3xl font-extrabold text-white mt-4">
+            <div className="text-3xl font-extrabold text-[#1A1412] mt-4">
               {summary?.total_users_by_type?.customer ?? 0}
             </div>
           )}
-          <span className="text-xs text-slate-500 mt-2 font-medium">Registered client accounts</span>
+          <span className="text-xs text-[#6B5D56] mt-2 font-medium">Registered client accounts</span>
         </div>
 
         {/* Card 4: Total Providers */}
-        <div className="bg-slate-800/90 border border-slate-700/80 rounded-xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#6B5D56]">
               Total Providers
             </span>
-            <div className="w-10 h-10 rounded-lg bg-amber-950 text-amber-400 border border-amber-800/60 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#FEF3D6] text-[#8C6200] border border-[#F5E2B3] flex items-center justify-center">
               <Wrench className="w-5 h-5" />
             </div>
           </div>
           {loading ? (
-            <div className="h-9 w-20 bg-slate-700 animate-pulse rounded mt-4"></div>
+            <div className="h-9 w-20 bg-[#E8DFD3] animate-pulse rounded-xl mt-4"></div>
           ) : (
-            <div className="text-3xl font-extrabold text-amber-300 mt-4">
+            <div className="text-3xl font-extrabold text-[#8C6200] mt-4">
               {summary?.total_users_by_type?.provider ?? 0}
             </div>
           )}
-          <span className="text-xs text-slate-500 mt-2 font-medium">Active skilled workers</span>
+          <span className="text-xs text-[#6B5D56] mt-2 font-medium">Active skilled workers</span>
         </div>
       </div>
 
       {/* Middle Row: 2 Side-by-Side Cards for Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Card: Bookings by Status */}
-        <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-6 shadow-xl space-y-5">
-          <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
-            <h2 className="text-base font-bold text-white tracking-tight">Bookings by Status</h2>
-            <span className="text-xs font-medium text-slate-400">
+        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm space-y-5">
+          <div className="flex items-center justify-between border-b border-[#E8DFD3] pb-3">
+            <h2 className="text-lg font-serif font-bold text-[#1A1412] tracking-tight">
+              Bookings by Status
+            </h2>
+            <span className="text-xs font-medium text-[#6B5D56]">
               {summary?.total_bookings ?? 0} Total
             </span>
           </div>
@@ -189,11 +193,11 @@ export const Dashboard: React.FC = () => {
           {loading ? (
             <div className="space-y-4">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-8 bg-slate-700 animate-pulse rounded"></div>
+                <div key={i} className="h-8 bg-[#E8DFD3] animate-pulse rounded-xl"></div>
               ))}
             </div>
           ) : Object.keys(summary?.bookings_by_status || {}).length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-500">No booking data available.</div>
+            <div className="py-8 text-center text-sm text-[#6B5D56]">No booking data available.</div>
           ) : (
             <div className="space-y-4">
               {Object.entries(summary?.bookings_by_status || {}).map(([statusKey, count]) => {
@@ -205,13 +209,13 @@ export const Dashboard: React.FC = () => {
                 return (
                   <div key={statusKey} className="space-y-1.5">
                     <div className="flex justify-between text-xs font-medium">
-                      <span className="capitalize text-slate-300">{statusKey}</span>
-                      <span className="text-slate-400">
-                        <strong className="text-white">{count}</strong> ({percentage}%)
+                      <span className="capitalize text-[#1A1412] font-semibold">{statusKey}</span>
+                      <span className="text-[#6B5D56]">
+                        <strong className="text-[#1A1412]">{count}</strong> ({percentage}%)
                       </span>
                     </div>
                     {/* Bar Background */}
-                    <div className="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-700/50">
+                    <div className="w-full bg-[#FFFCEF] rounded-full h-2.5 overflow-hidden border border-[#E8DFD3]">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${getStatusColor(
                           statusKey
@@ -227,20 +231,22 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Right Card: Users by Role */}
-        <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-6 shadow-xl space-y-5">
-          <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
-            <h2 className="text-base font-bold text-white tracking-tight">Users by Role</h2>
-            <span className="text-xs font-medium text-slate-400">{totalUsersCount} Total</span>
+        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm space-y-5">
+          <div className="flex items-center justify-between border-b border-[#E8DFD3] pb-3">
+            <h2 className="text-lg font-serif font-bold text-[#1A1412] tracking-tight">
+              Users by Role
+            </h2>
+            <span className="text-xs font-medium text-[#6B5D56]">{totalUsersCount} Total</span>
           </div>
 
           {loading ? (
             <div className="space-y-4">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-8 bg-slate-700 animate-pulse rounded"></div>
+                <div key={i} className="h-8 bg-[#E8DFD3] animate-pulse rounded-xl"></div>
               ))}
             </div>
           ) : Object.keys(summary?.total_users_by_type || {}).length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-500">No user role data available.</div>
+            <div className="py-8 text-center text-sm text-[#6B5D56]">No user role data available.</div>
           ) : (
             <div className="space-y-4">
               {Object.entries(summary?.total_users_by_type || {}).map(([roleKey, count]) => {
@@ -249,21 +255,21 @@ export const Dashboard: React.FC = () => {
 
                 const roleColor =
                   roleKey === 'admin'
-                    ? 'bg-indigo-500'
+                    ? 'bg-[#7A1F3D]'
                     : roleKey === 'provider'
-                    ? 'bg-amber-500'
-                    : 'bg-sky-500';
+                    ? 'bg-[#D97706]'
+                    : 'bg-[#2563EB]';
 
                 return (
                   <div key={roleKey} className="space-y-1.5">
                     <div className="flex justify-between text-xs font-medium">
-                      <span className="capitalize text-slate-300">{roleKey}s</span>
-                      <span className="text-slate-400">
-                        <strong className="text-white">{count}</strong> ({percentage}%)
+                      <span className="capitalize text-[#1A1412] font-semibold">{roleKey}s</span>
+                      <span className="text-[#6B5D56]">
+                        <strong className="text-[#1A1412]">{count}</strong> ({percentage}%)
                       </span>
                     </div>
                     {/* Bar Background */}
-                    <div className="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-700/50">
+                    <div className="w-full bg-[#FFFCEF] rounded-full h-2.5 overflow-hidden border border-[#E8DFD3]">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${roleColor}`}
                         style={{ width: `${Math.max(percentage, count > 0 ? 4 : 0)}%` }}

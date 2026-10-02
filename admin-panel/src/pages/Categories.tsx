@@ -125,15 +125,17 @@ export const Categories: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Categories Management</h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <h1 className="text-2xl font-serif font-bold text-[#1A1412] tracking-tight">
+            Categories Management
+          </h1>
+          <p className="text-sm text-[#6B5D56] mt-1">
             Manage service categories and sector classifications.
           </p>
         </div>
 
         <button
           onClick={openAddModal}
-          className="inline-flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-lg shadow-indigo-600/30 transition"
+          className="inline-flex items-center justify-center space-x-2 bg-[#7A1F3D] hover:bg-[#5E1730] text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-md shadow-[#7A1F3D]/20 transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Add Category</span>
@@ -142,11 +144,11 @@ export const Categories: React.FC = () => {
 
       {/* Global Error Banner (e.g. for delete rejection or fetch errors) */}
       {error && (
-        <div className="bg-red-950/60 border border-red-800 text-red-300 text-sm rounded-xl p-4 flex justify-between items-center">
+        <div className="bg-[#FDE8E8] border border-[#F8B4B4] text-[#9B2C2C] text-sm rounded-2xl p-4 flex justify-between items-center">
           <span>{error}</span>
           <button
             onClick={() => setError(null)}
-            className="text-xs bg-red-900 hover:bg-red-800 px-3 py-1.5 rounded-md font-medium text-white transition"
+            className="text-xs bg-[#9B2C2C] hover:bg-[#782323] px-3 py-1.5 rounded-xl font-medium text-white transition cursor-pointer"
           >
             Dismiss
           </button>
@@ -154,47 +156,47 @@ export const Categories: React.FC = () => {
       )}
 
       {/* Categories Table / Card */}
-      <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl overflow-hidden shadow-xl">
+      <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl overflow-hidden shadow-sm">
         {loading ? (
-          <div className="flex flex-col items-center justify-center p-12 space-y-3 text-slate-400">
-            <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+          <div className="flex flex-col items-center justify-center p-12 space-y-3 text-[#6B5D56]">
+            <div className="w-8 h-8 border-4 border-[#7A1F3D] border-t-transparent rounded-full animate-spin"></div>
             <span className="text-sm font-medium">Loading categories...</span>
           </div>
         ) : categories.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 space-y-3">
+          <div className="p-12 text-center text-[#6B5D56] space-y-3">
             <p>No categories found.</p>
             <button
               onClick={openAddModal}
-              className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-3 py-2 rounded-lg transition"
+              className="text-xs bg-[#7A1F3D] hover:bg-[#5E1730] text-white font-semibold px-3 py-2 rounded-xl transition cursor-pointer"
             >
               Add One to Get Started
             </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="bg-slate-900/80 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-700/80">
+            <table className="w-full text-left text-sm text-[#1A1412]">
+              <thead className="bg-[#F5EFE0] text-xs uppercase tracking-wider text-[#6B5D56] border-b border-[#E8DFD3]">
                 <tr>
                   <th className="px-6 py-4 font-semibold">Category Name</th>
                   <th className="px-6 py-4 font-semibold">Category Type</th>
                   <th className="px-6 py-4 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-700/50">
+              <tbody className="divide-y divide-[#E8DFD3]/60">
                 {categories.map((cat) => (
-                  <tr key={cat.category_id} className="hover:bg-slate-700/40 transition">
-                    <td className="px-6 py-4 font-semibold text-white whitespace-nowrap">
+                  <tr key={cat.category_id} className="hover:bg-[#FFFCEF] transition">
+                    <td className="px-6 py-4 font-semibold text-[#1A1412] whitespace-nowrap">
                       {cat.category_name}
                     </td>
-                    <td className="px-6 py-4 text-slate-300">
-                      <span className="inline-block px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-xs text-indigo-300 font-mono">
+                    <td className="px-6 py-4 text-[#6B5D56]">
+                      <span className="inline-block px-2.5 py-1 rounded-lg bg-[#F9EBEF] text-[#7A1F3D] border border-[#E8C4D0] text-xs font-semibold font-mono">
                         {cat.category_type}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right space-x-2 whitespace-nowrap">
                       <button
                         onClick={() => openEditModal(cat)}
-                        className="inline-flex items-center space-x-1 text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg transition"
+                        className="inline-flex items-center space-x-1 text-xs bg-[#FFFCEF] hover:bg-[#FFF8E7] text-[#1A1412] border border-[#E8DFD3] px-3 py-1.5 rounded-xl font-semibold transition cursor-pointer"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                         <span>Edit</span>
@@ -202,7 +204,7 @@ export const Categories: React.FC = () => {
                       <button
                         disabled={deletingId === cat.category_id}
                         onClick={() => handleDelete(cat)}
-                        className="inline-flex items-center space-x-1 text-xs bg-red-950/60 hover:bg-red-900 text-red-300 border border-red-800/80 px-3 py-1.5 rounded-lg disabled:opacity-50 transition"
+                        className="inline-flex items-center space-x-1 text-xs bg-[#FDE8E8] hover:bg-[#F8B4B4]/40 text-[#9B2C2C] border border-[#F8B4B4] px-3 py-1.5 rounded-xl font-semibold disabled:opacity-50 transition cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>{deletingId === cat.category_id ? 'Deleting...' : 'Delete'}</span>
@@ -218,16 +220,16 @@ export const Categories: React.FC = () => {
 
       {/* Add / Edit Category Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-800 border border-slate-700 rounded-xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-[#1A1412]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-700/80 pb-4">
-              <h3 className="text-lg font-bold text-white">
+            <div className="flex items-center justify-between border-b border-[#E8DFD3] pb-4">
+              <h3 className="text-lg font-serif font-bold text-[#1A1412]">
                 {editingCategory ? 'Edit Category' : 'Add New Category'}
               </h3>
               <button
                 onClick={closeModal}
-                className="text-slate-400 hover:text-white transition"
+                className="text-[#6B5D56] hover:text-[#1A1412] transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -235,7 +237,7 @@ export const Categories: React.FC = () => {
 
             {/* Modal Error Alert */}
             {modalError && (
-              <div className="bg-red-950/60 border border-red-800 text-red-300 text-xs rounded-lg p-3">
+              <div className="bg-[#FDE8E8] border border-[#F8B4B4] text-[#9B2C2C] text-xs rounded-xl p-3">
                 {modalError}
               </div>
             )}
@@ -243,7 +245,7 @@ export const Categories: React.FC = () => {
             {/* Form */}
             <form onSubmit={handleSave} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-[#6B5D56] uppercase tracking-wider mb-1.5">
                   Category Name
                 </label>
                 <input
@@ -252,12 +254,12 @@ export const Categories: React.FC = () => {
                   placeholder="e.g. Plumbing, Electrical, Cleaning"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                  className="w-full bg-[#FFFCEF] border border-[#E8DFD3] rounded-xl px-4 py-2.5 text-sm text-[#1A1412] placeholder-[#A0938C] focus:outline-none focus:ring-2 focus:ring-[#7A1F3D] focus:border-transparent transition"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-[#6B5D56] uppercase tracking-wider mb-1.5">
                   Category Type / Sector
                 </label>
                 <input
@@ -266,23 +268,23 @@ export const Categories: React.FC = () => {
                   placeholder="e.g. home_maintenance, personal_care"
                   value={typeInput}
                   onChange={(e) => setTypeInput(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                  className="w-full bg-[#FFFCEF] border border-[#E8DFD3] rounded-xl px-4 py-2.5 text-sm text-[#1A1412] placeholder-[#A0938C] focus:outline-none focus:ring-2 focus:ring-[#7A1F3D] focus:border-transparent transition"
                 />
               </div>
 
               {/* Actions */}
-              <div className="flex justify-end space-x-3 pt-3 border-t border-slate-700/80">
+              <div className="flex justify-end space-x-3 pt-3 border-t border-[#E8DFD3]">
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-700 hover:text-slate-200 transition"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#6B5D56] hover:bg-[#FFFCEF] hover:text-[#1A1412] transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={modalLoading}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg shadow-lg shadow-indigo-600/30 disabled:opacity-50 transition"
+                  className="px-4 py-2 bg-[#7A1F3D] hover:bg-[#5E1730] text-white text-xs font-semibold rounded-xl shadow-md shadow-[#7A1F3D]/20 disabled:opacity-50 transition cursor-pointer"
                 >
                   {modalLoading ? 'Saving...' : 'Save Category'}
                 </button>
