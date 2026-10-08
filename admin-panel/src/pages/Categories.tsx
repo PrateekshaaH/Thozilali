@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, X } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Grid } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
+import { TableSkeleton } from '../components/TableSkeleton';
+import { EmptyState } from '../components/EmptyState';
+import { useToast } from '../components/Toast';
 
 interface CategoryItem {
   category_id: string;
@@ -9,6 +12,7 @@ interface CategoryItem {
 }
 
 export const Categories: React.FC = () => {
+  const { showToast } = useToast();
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +27,7 @@ export const Categories: React.FC = () => {
 
   // Delete State
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [categoryToDelete, setCategoryToDelete] = useState<CategoryItem | null>(null);
 
   const fetchCategories = async () => {
     setLoading(true);
@@ -82,39 +87,42 @@ export const Categories: React.FC = () => {
           category_name: nameInput.trim(),
           category_type: typeInput.trim(),
         });
+        showToast(`Category "${nameInput.trim()}" updated successfully!`, 'success');
       } else {
         // POST create
         await axiosClient.post('/categories', {
           category_name: nameInput.trim(),
           category_type: typeInput.trim(),
         });
+        showToast(`Category "${nameInput.trim()}" created successfully!`, 'success');
       }
 
       await fetchCategories();
       closeModal();
     } catch (err: any) {
-      setModalError(err.response?.data?.detail || 'Failed to save category.');
+      const errMsg = err.response?.data?.detail || 'Failed to save category.';
+      setModalError(errMsg);
+      showToast(errMsg, 'error');
     } finally {
       setModalLoading(false);
     }
   };
 
-  const handleDelete = async (cat: CategoryItem) => {
-    const confirmDelete = window.confirm(
-      `Are you sure you want to delete the category "${cat.category_name}"?`
-    );
-    if (!confirmDelete) return;
-
+  const confirmDeleteCategory = async () => {
+    if (!categoryToDelete) return;
+    const cat = categoryToDelete;
     setDeletingId(cat.category_id);
     setError(null);
 
     try {
       await axiosClient.delete(`/categories/${cat.category_id}`);
+      showToast(`Category "${cat.category_name}" deleted successfully!`, 'success');
+      setCategoryToDelete(null);
       await fetchCategories();
     } catch (err: any) {
-      setError(
-        err.response?.data?.detail || `Failed to delete category "${cat.category_name}".`
-      );
+      const errMsg = err.response?.data?.detail || `Failed to delete category "${cat.category_name}".`;
+      setError(errMsg);
+      showToast(errMsg, 'error');
     } finally {
       setDeletingId(null);
     }
@@ -142,7 +150,7 @@ export const Categories: React.FC = () => {
         </button>
       </div>
 
-      {/* Global Error Banner (e.g. for delete rejection or fetch errors) */}
+      {/* Global Error Banner */}
       {error && (
         <div className="bg-[#FDE8E8] border border-[#F8B4B4] text-[#9B2C2C] text-sm rounded-2xl p-4 flex justify-between items-center">
           <span>{error}</span>
@@ -158,20 +166,15 @@ export const Categories: React.FC = () => {
       {/* Categories Table / Card */}
       <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl overflow-hidden shadow-sm">
         {loading ? (
-          <div className="flex flex-col items-center justify-center p-12 space-y-3 text-[#6B5D56]">
-            <div className="w-8 h-8 border-4 border-[#7A1F3D] border-t-transparent rounded-full animate-spin"></div>
-            <span className="text-sm font-medium">Loading categories...</span>
-          </div>
+          <TableSkeleton rows={5} cols={3} />
         ) : categories.length === 0 ? (
-          <div className="p-12 text-center text-[#6B5D56] space-y-3">
-            <p>No categories found.</p>
-            <button
-              onClick={openAddModal}
-              className="text-xs bg-[#7A1F3D] hover:bg-[#5E1730] text-white font-semibold px-3 py-2 rounded-xl transition cursor-pointer"
-            >
-              Add One to Get Started
-            </button>
-          </div>
+          <EmptyState
+            title="No categories found"
+            message="Get started by creating your first service category for service providers."
+            icon={Grid}
+            actionLabel="Add Category"
+            onAction={openAddModal}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-[#1A1412]">
@@ -203,7 +206,7 @@ export const Categories: React.FC = () => {
                       </button>
                       <button
                         disabled={deletingId === cat.category_id}
-                        onClick={() => handleDelete(cat)}
+                        onClick={() => setCategoryToDelete(cat)}
                         className="inline-flex items-center space-x-1 text-xs bg-[#FDE8E8] hover:bg-[#F8B4B4]/40 text-[#9B2C2C] border border-[#F8B4B4] px-3 py-1.5 rounded-xl font-semibold disabled:opacity-50 transition cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -290,6 +293,38 @@ export const Categories: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Delete Modal (Replaces window.confirm) */}
+      {categoryToDelete && (
+        <div className="fixed inset-0 z-50 bg-[#1A1412]/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl relative text-center">
+            <div className="w-12 h-12 rounded-full bg-[#FDE8E8] text-[#9B2C2C] border border-[#F8B4B4] flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-base font-serif font-bold text-[#1A1412]">Delete Category</h3>
+              <p className="text-xs text-[#6B5D56]">
+                Are you sure you want to delete <strong className="text-[#1A1412]">"{categoryToDelete.category_name}"</strong>? This action cannot be undone.
+              </p>
+            </div>
+            <div className="flex justify-center space-x-3 pt-2">
+              <button
+                onClick={() => setCategoryToDelete(null)}
+                className="px-4 py-2 bg-[#FFFCEF] hover:bg-[#FFF8E7] border border-[#E8DFD3] text-xs font-semibold text-[#1A1412] rounded-xl transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                disabled={deletingId === categoryToDelete.category_id}
+                onClick={confirmDeleteCategory}
+                className="px-4 py-2 bg-[#9B2C2C] hover:bg-[#782323] text-white text-xs font-semibold rounded-xl shadow-md disabled:opacity-50 transition cursor-pointer"
+              >
+                {deletingId === categoryToDelete.category_id ? 'Deleting...' : 'Delete Category'}
+              </button>
+            </div>
           </div>
         </div>
       )}

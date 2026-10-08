@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, IndianRupee, Users, Wrench } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Calendar, IndianRupee, Users, Wrench, ArrowRight } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
+import { TableSkeleton } from '../components/TableSkeleton';
+import { EmptyState } from '../components/EmptyState';
 
 interface BookingSummary {
   total_bookings: number;
@@ -9,9 +12,24 @@ interface BookingSummary {
   total_users_by_type: Record<string, number>;
 }
 
+interface AdminBookingItem {
+  booking_id: string;
+  status: string;
+  agreed_price: number;
+  scheduled_time: string;
+  completed_at: string | null;
+  client_name: string;
+  client_phone: string;
+  provider_name: string;
+  provider_phone: string;
+  profile_title: string;
+}
+
 export const Dashboard: React.FC = () => {
   const [summary, setSummary] = useState<BookingSummary | null>(null);
+  const [recentBookings, setRecentBookings] = useState<AdminBookingItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [recentLoading, setRecentLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchSummary = async () => {
@@ -27,8 +45,23 @@ export const Dashboard: React.FC = () => {
     }
   };
 
+  const fetchRecentBookings = async () => {
+    setRecentLoading(true);
+    try {
+      const response = await axiosClient.get('/admin/bookings', {
+        params: { limit: 5, skip: 0 },
+      });
+      setRecentBookings(response.data.bookings || []);
+    } catch (err) {
+      console.error('Failed to fetch recent bookings:', err);
+    } finally {
+      setRecentLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchSummary();
+    fetchRecentBookings();
   }, []);
 
   const formatCurrency = (amount: number) => {
@@ -39,6 +72,17 @@ export const Dashboard: React.FC = () => {
     }).format(amount);
   };
 
+  const formatDate = (dateString: string) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
   const todayDateStr = new Date().toLocaleDateString(undefined, {
     weekday: 'long',
     year: 'numeric',
@@ -46,7 +90,6 @@ export const Dashboard: React.FC = () => {
     day: 'numeric',
   });
 
-  // Helper for status bar color (harmonized warm palette)
   const getStatusColor = (statusKey: string) => {
     switch (statusKey.toLowerCase()) {
       case 'pending':
@@ -64,6 +107,55 @@ export const Dashboard: React.FC = () => {
       case 'cancelled':
       default:
         return 'bg-[#8C7A70]';
+    }
+  };
+
+  const getStatusBadge = (statusStr: string) => {
+    const s = statusStr.toLowerCase();
+    switch (s) {
+      case 'pending':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FEF3D6] text-[#8C6200] border border-[#F5E2B3]">
+            Pending
+          </span>
+        );
+      case 'accepted':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E8F1F8] text-[#1B5282] border border-[#C2DAEC]">
+            Accepted
+          </span>
+        );
+      case 'rejected':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FDE8E8] text-[#9B2C2C] border border-[#F8B4B4]">
+            Rejected
+          </span>
+        );
+      case 'in_progress':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F4E8F0] text-[#7A1F3D] border border-[#E2C4D8]">
+            In Progress
+          </span>
+        );
+      case 'completed':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EBF6EE] text-[#1E6B37] border border-[#C3E6CD]">
+            Completed
+          </span>
+        );
+      case 'paid':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E3F4E8] text-[#145A2D] border border-[#B6E4C4]">
+            Paid
+          </span>
+        );
+      case 'cancelled':
+      default:
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F3EFE9] text-[#786B63] border border-[#DDD3C7]">
+            Cancelled
+          </span>
+        );
     }
   };
 
@@ -94,10 +186,10 @@ export const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Top Row: 4 Large Stat Cards */}
+      {/* Top Row: 4 Large Stat Cards with Subtle Hover Lift */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1: Total Bookings */}
-        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-md cursor-pointer">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-[#6B5D56]">
               Total Bookings
@@ -117,7 +209,7 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Card 2: Total Revenue */}
-        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-md cursor-pointer">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-[#6B5D56]">
               Total Revenue
@@ -137,7 +229,7 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Card 3: Total Customers */}
-        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-md cursor-pointer">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-[#6B5D56]">
               Total Customers
@@ -157,7 +249,7 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Card 4: Total Providers */}
-        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-md cursor-pointer">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-[#6B5D56]">
               Total Providers
@@ -177,7 +269,7 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Middle Row: 2 Side-by-Side Cards for Breakdown */}
+      {/* Middle Row: 2 Side-by-Side Breakdown Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Card: Bookings by Status */}
         <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm space-y-5">
@@ -281,6 +373,76 @@ export const Dashboard: React.FC = () => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Bottom Row: Recent Bookings Card */}
+      <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl p-6 shadow-sm space-y-5">
+        <div className="flex items-center justify-between border-b border-[#E8DFD3] pb-4">
+          <div>
+            <h2 className="text-xl font-serif font-bold text-[#1A1412] tracking-tight">
+              Recent Bookings
+            </h2>
+            <p className="text-xs text-[#6B5D56] mt-0.5">
+              Latest service requests submitted across the platform.
+            </p>
+          </div>
+          <Link
+            to="/bookings"
+            className="inline-flex items-center space-x-1 text-xs font-semibold text-[#7A1F3D] hover:text-[#5E1730] transition hover:underline"
+          >
+            <span>View all</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {recentLoading ? (
+          <TableSkeleton rows={5} cols={6} />
+        ) : recentBookings.length === 0 ? (
+          <EmptyState
+            title="No recent bookings"
+            message="No recent service bookings found."
+            icon={Calendar}
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm text-[#1A1412]">
+              <thead className="bg-[#F5EFE0] text-xs uppercase tracking-wider text-[#6B5D56] border-b border-[#E8DFD3]">
+                <tr>
+                  <th className="px-6 py-3.5 font-semibold">Client</th>
+                  <th className="px-6 py-3.5 font-semibold">Provider</th>
+                  <th className="px-6 py-3.5 font-semibold">Service</th>
+                  <th className="px-6 py-3.5 font-semibold">Price</th>
+                  <th className="px-6 py-3.5 font-semibold">Scheduled Date</th>
+                  <th className="px-6 py-3.5 font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E8DFD3]/60">
+                {recentBookings.map((b) => (
+                  <tr key={b.booking_id} className="hover:bg-[#FFFCEF] transition">
+                    <td className="px-6 py-3.5 font-semibold text-[#1A1412] whitespace-nowrap">
+                      {b.client_name}
+                    </td>
+                    <td className="px-6 py-3.5 font-semibold text-[#1A1412] whitespace-nowrap">
+                      {b.provider_name}
+                    </td>
+                    <td className="px-6 py-3.5 text-[#7A1F3D] font-medium">
+                      {b.profile_title}
+                    </td>
+                    <td className="px-6 py-3.5 font-semibold text-[#145A2D] whitespace-nowrap">
+                      {formatCurrency(b.agreed_price)}
+                    </td>
+                    <td className="px-6 py-3.5 text-[#6B5D56] text-xs whitespace-nowrap">
+                      {formatDate(b.scheduled_time)}
+                    </td>
+                    <td className="px-6 py-3.5 whitespace-nowrap">
+                      {getStatusBadge(b.status)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

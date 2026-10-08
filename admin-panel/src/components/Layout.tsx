@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Logo from './Logo';
 
 export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
@@ -26,9 +27,7 @@ export const Layout: React.FC = () => {
         <div>
           {/* Logo & Brand Header */}
           <div className="p-6 flex items-center space-x-3 border-b border-[#E8DFD3]">
-            <div className="w-9 h-9 rounded-xl bg-[#7A1F3D] flex items-center justify-center font-bold text-white shadow-md shadow-[#7A1F3D]/20">
-              T
-            </div>
+            <Logo size={36} className="shrink-0" />
             <div>
               <h2 className="font-serif font-bold text-lg text-[#1A1412] leading-tight">
                 Thozhilali

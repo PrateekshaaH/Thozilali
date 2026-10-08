@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Calendar as CalendarIcon } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
+import { TableSkeleton } from '../components/TableSkeleton';
+import { EmptyState } from '../components/EmptyState';
 
 interface AdminBookingItem {
   booking_id: string;
@@ -263,14 +266,13 @@ export const Bookings: React.FC = () => {
       {/* Data Table */}
       <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl overflow-hidden shadow-sm">
         {loading ? (
-          <div className="flex flex-col items-center justify-center p-12 space-y-3 text-[#6B5D56]">
-            <div className="w-8 h-8 border-4 border-[#7A1F3D] border-t-transparent rounded-full animate-spin"></div>
-            <span className="text-sm font-medium">Loading bookings data...</span>
-          </div>
+          <TableSkeleton rows={6} cols={6} />
         ) : bookings.length === 0 ? (
-          <div className="p-12 text-center text-[#6B5D56]">
-            No bookings found matching the selected criteria.
-          </div>
+          <EmptyState
+            title="No bookings found"
+            message="No booking records match the selected status filter."
+            icon={CalendarIcon}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-[#1A1412]">

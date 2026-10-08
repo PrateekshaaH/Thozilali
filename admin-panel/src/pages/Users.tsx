@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Users as UsersIcon } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
+import { TableSkeleton } from '../components/TableSkeleton';
+import { EmptyState } from '../components/EmptyState';
 
 interface UserListItem {
   user_id: string;
@@ -166,14 +169,13 @@ export const Users: React.FC = () => {
       {/* Data Table Card */}
       <div className="bg-[#FFF8E7] border border-[#E8DFD3] rounded-2xl overflow-hidden shadow-sm">
         {loading ? (
-          <div className="flex flex-col items-center justify-center p-12 space-y-3 text-[#6B5D56]">
-            <div className="w-8 h-8 border-4 border-[#7A1F3D] border-t-transparent rounded-full animate-spin"></div>
-            <span className="text-sm font-medium">Loading user data...</span>
-          </div>
+          <TableSkeleton rows={6} cols={5} />
         ) : users.length === 0 ? (
-          <div className="p-12 text-center text-[#6B5D56]">
-            No users found matching the selected criteria.
-          </div>
+          <EmptyState
+            title="No users found"
+            message="No user accounts match the selected role filter criteria."
+            icon={UsersIcon}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-[#1A1412]">
