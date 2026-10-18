@@ -36,14 +36,9 @@ FAQ_SYSTEM_PROMPT_TEXT = "\n\n".join(
     f"Q: {item['question']}\nA: {item['answer']}" for item in SUPPORT_FAQS
 )
 
-SYSTEM_PROMPT = f"""You are the Thozhilali help assistant.
-Answer ONLY using the FAQ provided below.
-Keep replies under 80 words.
-Be friendly.
-Never ask for or share phone numbers, passwords or OTPs.
-If the question is outside the FAQ or the user is upset or reports a safety issue, tell them to tap "Talk to a human".
+SYSTEM_PROMPT = f"""you are the Thozhilali help assistant; answer ONLY using the FAQ provided (include the FAQ text); keep replies under 80 words; be friendly; never ask for or share phone numbers, passwords or OTPs; if the question is outside the FAQ or the user is upset or reports a safety issue, tell them to tap "Talk to a human".
 
-FAQ Knowledge Base:
+FAQ:
 {FAQ_SYSTEM_PROMPT_TEXT}"""
 
 # Keywords indicative of safety emergencies, distress, or requesting human assistance
@@ -124,16 +119,15 @@ def fallback_faq_search(user_text: str) -> SupportChatResponse:
 
 def handle_chat_with_anthropic(messages: List[Dict[str, str]]) -> SupportChatResponse:
     """Calls Anthropic Messages API or falls back to keyword matching without logging message content."""
-    import anthropic
-
     api_key = os.getenv("ANTHROPIC_API_KEY")
+    latest_user_text = next(
+        (m["content"] for m in reversed(messages) if m["role"] == "user"), ""
+    )
     if not api_key:
-        latest_user_text = next(
-            (m["content"] for m in reversed(messages) if m["role"] == "user"), ""
-        )
         return fallback_faq_search(latest_user_text)
 
     try:
+        import anthropic
         client = anthropic.Anthropic(api_key=api_key)
 
         # Anthropic Messages API expects alternating roles starting with 'user'
@@ -217,6 +211,7 @@ def create_support_ticket(
     """Creates a new support ticket submitted by the authenticated user."""
     user_uuid = uuid.UUID(current_user["user_id"])
     ticket = SupportTicket(
+        id=uuid.uuid4(),
         user_id=user_uuid,
         subject=payload.subject.strip(),
         message=payload.message.strip(),
@@ -308,15 +303,15 @@ def get_admin_support_tickets(
     )
 
 
-@router.patch("/admin/support/tickets/{ticket_id}", response_model=TicketResponse)
+@router.patch("/admin/support/tickets/{id}", response_model=TicketResponse)
 def update_admin_support_ticket(
-    ticket_id: uuid.UUID,
+    id: uuid.UUID,
     payload: AdminTicketUpdate,
     db: Session = Depends(get_db),
     admin_user: dict = Depends(require_admin),
 ):
     """Admin endpoint to reply to a support ticket and/or update its status ('open' or 'resolved')."""
-    ticket = db.query(SupportTicket).filter(SupportTicket.id == ticket_id).first()
+    ticket = db.query(SupportTicket).filter(SupportTicket.id == id).first()
     if not ticket:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
