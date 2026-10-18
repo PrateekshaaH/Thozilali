@@ -27,6 +27,7 @@ export type CustomerStackParamList = {
     rate: number;
   };
   BookingDetail: { booking_id: string };
+  Help: undefined;
 };
 
 export type ProviderTabParamList = {
@@ -39,7 +40,13 @@ export type ProviderStackParamList = {
   ProviderTabs: undefined;
   CreateEditProfile: { profile?: any };
   BookingDetail: { booking_id: string };
+  Help: undefined;
 };
+
+export type HelpScreenProps = NativeStackScreenProps<
+  CustomerStackParamList & ProviderStackParamList,
+  'Help'
+>;
 
 // Screen Props Types
 export type HomeScreenProps = CompositeScreenProps<

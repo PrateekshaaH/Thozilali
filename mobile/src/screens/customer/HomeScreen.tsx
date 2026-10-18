@@ -253,6 +253,16 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           ))
         )}
       </ScrollView>
+
+      {/* Floating Help Button */}
+      <TouchableOpacity
+        style={styles.floatingHelpBtn}
+        onPress={() => navigation.navigate('Help')}
+        activeOpacity={0.85}
+        accessibilityLabel="Help and Support"
+      >
+        <Ionicons name="help" size={24} color="#FFFCEF" />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 };
@@ -261,6 +271,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
+  },
+  floatingHelpBtn: {
+    position: 'absolute',
+    bottom: 20,
+    right: 20,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...theme.shadows.lg,
+    zIndex: 999,
   },
   scrollContent: {
     paddingHorizontal: theme.spacing.md,

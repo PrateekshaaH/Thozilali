@@ -1,13 +1,14 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CustomerProfileScreenProps } from '../../navigation/types';
 import { theme } from '../../theme';
 import { Logo } from '../../components/Logo';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { useAuth } from '../../auth/AuthContext';
 
-export const CustomerProfileScreen: React.FC = () => {
+export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({ navigation }) => {
   const { user, logout } = useAuth();
 
   return (
@@ -46,6 +47,26 @@ export const CustomerProfileScreen: React.FC = () => {
               </View>
             </View>
           </View>
+        </Card>
+
+        {/* Quick Menu Links */}
+        <Card style={styles.menuCard}>
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('Help')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.menuRowLeft}>
+              <View style={styles.menuIconContainer}>
+                <Ionicons name="help-circle-outline" size={22} color={theme.colors.primary} />
+              </View>
+              <View>
+                <Text style={styles.menuRowTitle}>Help & Support</Text>
+                <Text style={styles.menuRowSubtitle}>FAQ, AI assistant & support tickets</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
+          </TouchableOpacity>
         </Card>
 
         <View style={styles.appInfoCard}>
@@ -161,6 +182,41 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   appVersion: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textMuted,
+    marginTop: 2,
+  },
+  menuCard: {
+    padding: theme.spacing.sm,
+    marginBottom: theme.spacing.lg,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.xs,
+  },
+  menuRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  menuIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  menuRowTitle: {
+    fontSize: theme.fontSize.sm,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
+  },
+  menuRowSubtitle: {
     fontSize: theme.fontSize.xs,
     color: theme.colors.textMuted,
     marginTop: 2,

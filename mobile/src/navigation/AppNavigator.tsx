@@ -45,6 +45,7 @@ import { CreateEditProfileScreen } from '../screens/provider/CreateEditProfileSc
 
 // Common Screens
 import { BookingDetailScreen } from '../screens/common/BookingDetailScreen';
+import { HelpScreen } from '../screens/common/HelpScreen';
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const CustomerTab = createBottomTabNavigator<CustomerTabParamList>();
@@ -116,6 +117,7 @@ const CustomerNavigator = () => (
     <CustomerStack.Screen name="ProviderDetail" component={ProviderDetailScreen} />
     <CustomerStack.Screen name="BookingForm" component={BookingFormScreen} />
     <CustomerStack.Screen name="BookingDetail" component={BookingDetailScreen} />
+    <CustomerStack.Screen name="Help" component={HelpScreen} />
   </CustomerStack.Navigator>
 );
 
@@ -181,6 +183,7 @@ const ProviderNavigator = () => (
     <ProviderStack.Screen name="ProviderTabs" component={ProviderTabNavigator} />
     <ProviderStack.Screen name="CreateEditProfile" component={CreateEditProfileScreen} />
     <ProviderStack.Screen name="BookingDetail" component={BookingDetailScreen} />
+    <ProviderStack.Screen name="Help" component={HelpScreen} />
   </ProviderStack.Navigator>
 );
 

@@ -7,6 +7,7 @@ import { Users } from './pages/Users';
 import { Providers } from './pages/Providers';
 import { Bookings } from './pages/Bookings';
 import { Categories } from './pages/Categories';
+import { Support } from './pages/Support';
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="/providers" element={<Providers />} />
           <Route path="/bookings" element={<Bookings />} />
           <Route path="/categories" element={<Categories />} />
+          <Route path="/support" element={<Support />} />
         </Route>
       </Route>
 
