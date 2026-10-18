@@ -10,6 +10,8 @@ import {
   PlayfairDisplay_400Regular,
 } from '@expo-google-fonts/playfair-display';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { theme } from '../theme';
 import { useAuth } from '../auth/AuthContext';
 
@@ -51,57 +53,60 @@ const ProviderTab = createBottomTabNavigator<ProviderTabParamList>();
 const ProviderStack = createNativeStackNavigator<ProviderStackParamList>();
 
 // Customer Tab Navigator
-const CustomerTabNavigator = () => (
-  <CustomerTab.Navigator
-    screenOptions={{
-      headerShown: false,
-      tabBarActiveTintColor: theme.colors.primary,
-      tabBarInactiveTintColor: theme.colors.textMuted,
-      tabBarStyle: {
-        backgroundColor: theme.colors.card,
-        borderTopColor: theme.colors.border,
-        height: 60,
-        paddingBottom: 8,
-        paddingTop: 6,
-      },
-      tabBarLabelStyle: {
-        fontSize: 12,
-        fontWeight: '600',
-      },
-    }}
-  >
-    <CustomerTab.Screen
-      name="HomeTab"
-      component={HomeScreen}
-      options={{
-        tabBarLabel: 'Home',
-        tabBarIcon: ({ color, size, focused }) => (
-          <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color} />
-        ),
+const CustomerTabNavigator = () => {
+  const insets = useSafeAreaInsets();
+  return (
+    <CustomerTab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.textMuted,
+        tabBarStyle: {
+          backgroundColor: theme.colors.card,
+          borderTopColor: theme.colors.border,
+          height: 64 + insets.bottom,
+          paddingBottom: Math.max(10, insets.bottom),
+          paddingTop: 6,
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '600',
+        },
       }}
-    />
-    <CustomerTab.Screen
-      name="BookingsTab"
-      component={CustomerBookingsScreen}
-      options={{
-        tabBarLabel: 'Bookings',
-        tabBarIcon: ({ color, size, focused }) => (
-          <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={size} color={color} />
-        ),
-      }}
-    />
-    <CustomerTab.Screen
-      name="ProfileTab"
-      component={CustomerProfileScreen}
-      options={{
-        tabBarLabel: 'Profile',
-        tabBarIcon: ({ color, size, focused }) => (
-          <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color} />
-        ),
-      }}
-    />
-  </CustomerTab.Navigator>
-);
+    >
+      <CustomerTab.Screen
+        name="HomeTab"
+        component={HomeScreen}
+        options={{
+          tabBarLabel: 'Home',
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color} />
+          ),
+        }}
+      />
+      <CustomerTab.Screen
+        name="BookingsTab"
+        component={CustomerBookingsScreen}
+        options={{
+          tabBarLabel: 'Bookings',
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={size} color={color} />
+          ),
+        }}
+      />
+      <CustomerTab.Screen
+        name="ProfileTab"
+        component={CustomerProfileScreen}
+        options={{
+          tabBarLabel: 'Profile',
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color} />
+          ),
+        }}
+      />
+    </CustomerTab.Navigator>
+  );
+};
 
 // Customer Main Navigator
 const CustomerNavigator = () => (
@@ -115,57 +120,60 @@ const CustomerNavigator = () => (
 );
 
 // Provider Tab Navigator
-const ProviderTabNavigator = () => (
-  <ProviderTab.Navigator
-    screenOptions={{
-      headerShown: false,
-      tabBarActiveTintColor: theme.colors.primary,
-      tabBarInactiveTintColor: theme.colors.textMuted,
-      tabBarStyle: {
-        backgroundColor: theme.colors.card,
-        borderTopColor: theme.colors.border,
-        height: 60,
-        paddingBottom: 8,
-        paddingTop: 6,
-      },
-      tabBarLabelStyle: {
-        fontSize: 12,
-        fontWeight: '600',
-      },
-    }}
-  >
-    <ProviderTab.Screen
-      name="RequestsTab"
-      component={ProviderRequestsScreen}
-      options={{
-        tabBarLabel: 'Requests',
-        tabBarIcon: ({ color, size, focused }) => (
-          <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={size} color={color} />
-        ),
+const ProviderTabNavigator = () => {
+  const insets = useSafeAreaInsets();
+  return (
+    <ProviderTab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.textMuted,
+        tabBarStyle: {
+          backgroundColor: theme.colors.card,
+          borderTopColor: theme.colors.border,
+          height: 64 + insets.bottom,
+          paddingBottom: Math.max(10, insets.bottom),
+          paddingTop: 6,
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '600',
+        },
       }}
-    />
-    <ProviderTab.Screen
-      name="JobsTab"
-      component={ProviderJobsScreen}
-      options={{
-        tabBarLabel: 'Jobs',
-        tabBarIcon: ({ color, size, focused }) => (
-          <Ionicons name={focused ? 'briefcase' : 'briefcase-outline'} size={size} color={color} />
-        ),
-      }}
-    />
-    <ProviderTab.Screen
-      name="ProfileTab"
-      component={ProviderProfileScreen}
-      options={{
-        tabBarLabel: 'Profile',
-        tabBarIcon: ({ color, size, focused }) => (
-          <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color} />
-        ),
-      }}
-    />
-  </ProviderTab.Navigator>
-);
+    >
+      <ProviderTab.Screen
+        name="RequestsTab"
+        component={ProviderRequestsScreen}
+        options={{
+          tabBarLabel: 'Requests',
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={size} color={color} />
+          ),
+        }}
+      />
+      <ProviderTab.Screen
+        name="JobsTab"
+        component={ProviderJobsScreen}
+        options={{
+          tabBarLabel: 'Jobs',
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'briefcase' : 'briefcase-outline'} size={size} color={color} />
+          ),
+        }}
+      />
+      <ProviderTab.Screen
+        name="ProfileTab"
+        component={ProviderProfileScreen}
+        options={{
+          tabBarLabel: 'Profile',
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color} />
+          ),
+        }}
+      />
+    </ProviderTab.Navigator>
+  );
+};
 
 // Provider Main Navigator
 const ProviderNavigator = () => (

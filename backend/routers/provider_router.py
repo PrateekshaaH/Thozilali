@@ -164,6 +164,22 @@ def create_my_profile(
         )
 
     user_uuid = uuid.UUID(current_user["user_id"])
+
+    # Prevent duplicate profiles for the same user and category
+    existing_profile = (
+        db.query(Profile)
+        .filter(
+            Profile.user_id == user_uuid,
+            Profile.category_id == payload.category_id,
+        )
+        .first()
+    )
+    if existing_profile:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A profile for this category already exists for this provider",
+        )
+
     description_text = payload.bio or payload.description or ""
 
     new_profile = Profile(

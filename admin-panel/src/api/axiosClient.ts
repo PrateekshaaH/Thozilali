@@ -1,6 +1,14 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const envUrl = import.meta.env.VITE_API_URL;
+const rawApiUrl =
+  typeof envUrl === 'string' && envUrl.startsWith('http')
+    ? envUrl
+    : import.meta.env.PROD
+    ? 'https://thozilali.onrender.com'
+    : 'http://localhost:8000';
+
+const API_BASE_URL = rawApiUrl.replace(/\/+$/, '');
 
 const axiosClient = axios.create({
   baseURL: API_BASE_URL,

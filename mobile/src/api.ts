@@ -21,9 +21,15 @@ export const getAuthToken = async (): Promise<string | null> => {
 };
 
 const getBaseUrl = (): string => {
-  const url = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+  const envUrl = process.env.EXPO_PUBLIC_API_URL;
+  const rawUrl =
+    typeof envUrl === 'string' && envUrl.startsWith('http')
+      ? envUrl
+      : __DEV__
+      ? 'http://localhost:8000'
+      : 'https://thozilali.onrender.com';
   // Ensure no trailing slash
-  return url.replace(/\/$/, '');
+  return rawUrl.replace(/\/+$/, '');
 };
 
 interface RequestOptions extends RequestInit {

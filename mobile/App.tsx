@@ -28,6 +28,15 @@ const styles = StyleSheet.create({
   webPageWrapper: {
     flex: 1,
     backgroundColor: theme.colors.background,
+    ...(Platform.OS === 'web'
+      ? ({
+          height:
+            typeof window !== 'undefined' && window.CSS?.supports?.('height', '100dvh')
+              ? '100dvh'
+              : '100vh',
+          overflow: 'hidden',
+        } as any)
+      : {}),
   },
   webContainer: {
     flex: 1,
@@ -35,5 +44,14 @@ const styles = StyleSheet.create({
     maxWidth: Platform.OS === 'web' ? 480 : undefined,
     alignSelf: 'center',
     backgroundColor: theme.colors.background,
+    ...(Platform.OS === 'web'
+      ? ({
+          height:
+            typeof window !== 'undefined' && window.CSS?.supports?.('height', '100dvh')
+              ? '100dvh'
+              : '100vh',
+          overflow: 'hidden',
+        } as any)
+      : {}),
   },
 });
