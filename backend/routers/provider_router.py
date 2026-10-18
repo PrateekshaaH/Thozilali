@@ -50,6 +50,7 @@ def get_public_providers(
     query = (
         db.query(
             Profile.profile_id,
+            Profile.user_id.label("provider_id"),
             User.full_name.label("user_name"),
             Category.category_id,
             Category.category_name,
@@ -92,6 +93,7 @@ def get_public_providers(
     providers_list = [
         PublicProviderItem(
             profile_id=r.profile_id,
+            provider_id=r.provider_id,
             user_name=r.user_name,
             category=CategorySimple(
                 category_id=r.category_id,
@@ -271,6 +273,7 @@ def get_public_provider_detail(
     result = (
         db.query(
             Profile.profile_id,
+            Profile.user_id.label("provider_id"),
             User.full_name.label("user_name"),
             Category.category_id,
             Category.category_name,
@@ -298,6 +301,7 @@ def get_public_provider_detail(
 
     return PublicProviderItem(
         profile_id=result.profile_id,
+        provider_id=result.provider_id,
         user_name=result.user_name,
         category=CategorySimple(
             category_id=result.category_id,

@@ -17,6 +17,8 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { Skeleton } from '../../components/Skeleton';
 import { api } from '../../api';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../auth/AuthContext';
+import { getCategoryIcon } from '../../utils/categoryIcons';
 
 type Props = any;
 
@@ -30,6 +32,14 @@ interface BookingDetail {
   scheduled_time: string;
   completed_at?: string;
   description?: string;
+  provider_name?: string;
+  customer_name?: string;
+  client_name?: string;
+  category_name?: string;
+  profile_title?: string;
+  service_title?: string;
+  notes?: string;
+  address?: string;
 }
 
 export const BookingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
@@ -85,6 +95,13 @@ export const BookingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   }
 
+  const { user } = useAuth();
+  const isProvider = user?.user_type === 'provider' || user?.user_id === booking.provider_id;
+  const personRoleLabel = isProvider ? 'Customer Name' : 'Service Provider';
+  const personName = isProvider
+    ? (booking.customer_name || booking.client_name || 'Customer')
+    : (booking.provider_name || 'Service Provider');
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -96,6 +113,24 @@ export const BookingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Card style={styles.summaryCard}>
+          {/* Service Title and Category */}
+          <Text style={styles.serviceTitle}>
+            {booking.service_title || booking.profile_title || 'Service Booking'}
+          </Text>
+
+          {booking.category_name ? (
+            <View style={styles.categoryBadge}>
+              <Ionicons
+                name={getCategoryIcon(booking.category_name)}
+                size={13}
+                color={theme.colors.primary}
+                style={{ marginRight: 6 }}
+              />
+              <Text style={styles.categoryBadgeText}>{booking.category_name}</Text>
+            </View>
+          ) : null}
+
+          {/* Status Row with Price */}
           <View style={styles.statusRow}>
             <StatusBadge status={booking.status} />
             <Text style={styles.priceTag}>₹{booking.agreed_price}</Text>
@@ -103,6 +138,16 @@ export const BookingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
           <View style={styles.divider} />
 
+          {/* Customer / Provider Name */}
+          <View style={styles.infoGroup}>
+            <Ionicons name="person-circle-outline" size={22} color={theme.colors.primary} style={styles.infoIcon} />
+            <View>
+              <Text style={styles.infoLabel}>{personRoleLabel}</Text>
+              <Text style={styles.infoValue}>{personName}</Text>
+            </View>
+          </View>
+
+          {/* Scheduled Date/Time */}
           <View style={styles.infoGroup}>
             <Ionicons name="calendar-outline" size={20} color={theme.colors.primary} style={styles.infoIcon} />
             <View>
@@ -112,6 +157,28 @@ export const BookingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
                   dateStyle: 'full',
                   timeStyle: 'short',
                 })}
+              </Text>
+            </View>
+          </View>
+
+          {/* Service Address */}
+          <View style={styles.infoGroup}>
+            <Ionicons name="location-outline" size={20} color={theme.colors.primary} style={styles.infoIcon} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.infoLabel}>Service Address</Text>
+              <Text style={styles.infoValue}>
+                {booking.address || 'Address not specified'}
+              </Text>
+            </View>
+          </View>
+
+          {/* Task Notes */}
+          <View style={styles.infoGroup}>
+            <Ionicons name="document-text-outline" size={20} color={theme.colors.primary} style={styles.infoIcon} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.infoLabel}>Task Notes & Instructions</Text>
+              <Text style={styles.infoValue}>
+                {booking.notes || booking.description || 'No additional instructions provided.'}
               </Text>
             </View>
           </View>
@@ -127,16 +194,6 @@ export const BookingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
               </View>
             </View>
           ) : null}
-
-          <View style={styles.infoGroup}>
-            <Ionicons name="document-text-outline" size={20} color={theme.colors.primary} style={styles.infoIcon} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.infoLabel}>Service Notes & Address</Text>
-              <Text style={styles.infoValue}>
-                {booking.description || 'No additional instructions provided.'}
-              </Text>
-            </View>
-          </View>
 
           <View style={styles.infoGroup}>
             <Ionicons name="key-outline" size={20} color={theme.colors.primary} style={styles.infoIcon} />
@@ -180,6 +237,27 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     padding: theme.spacing.lg,
+  },
+  serviceTitle: {
+    fontFamily: theme.fonts.headingSemiBold,
+    fontSize: theme.fontSize.lg,
+    color: theme.colors.textPrimary,
+    marginBottom: 6,
+  },
+  categoryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.primaryMuted,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: theme.radius.sm,
+    alignSelf: 'flex-start',
+    marginBottom: theme.spacing.md,
+  },
+  categoryBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: theme.colors.primary,
   },
   statusRow: {
     flexDirection: 'row',

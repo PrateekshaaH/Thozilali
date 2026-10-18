@@ -122,6 +122,9 @@ class Booking(Base):
     agreed_price = Column(Float, nullable=False)
     scheduled_time = Column(DateTime(timezone=True), nullable=False)
     completed_at = Column(DateTime(timezone=True), nullable=True)
+    description = Column(Text, nullable=True)
+    address = Column(Text, nullable=True)
+    notes = Column(Text, nullable=True)
 
     # Relationships
     client = relationship("User", foreign_keys=[client_id], back_populates="client_bookings")

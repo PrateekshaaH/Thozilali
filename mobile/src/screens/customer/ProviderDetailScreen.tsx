@@ -24,6 +24,7 @@ type Props = NativeStackScreenProps<CustomerStackParamList, 'ProviderDetail'>;
 
 interface PublicProviderDetail {
   profile_id: string;
+  provider_id: string;
   user_name: string;
   category: {
     category_id: string;
@@ -234,18 +235,12 @@ export const ProviderDetailScreen: React.FC<Props> = ({ navigation, route }) => 
         <Button
           title="Book Now"
           onPress={() => {
-            // Need provider user_id. Wait! In public endpoint: PublicProviderItem doesn't return user_id directly?
-            // Wait, let's check GET /providers/{profile_id} response:
-            // PublicProviderItem: profile_id, user_name, category, title, bio, hourly_rate, fixed_rate, experience_years, is_active, avg_rating, review_count.
-            // Wait! Does BookingCreate need provider_id (user_id)?
-            // Let's check backend BookingCreate schema:
-            // BookingCreate: provider_id: UUID, profile_id: UUID, agreed_price: float, scheduled_time: datetime, description: str.
-            // Wait! In GET /providers/{profile_id}, let's check how profile relates to provider_id.
-            // Let's check if provider_id can be retrieved or if we need to fetch profile user_id.
-            // Let's check provider_router.py get_public_provider_detail:
-            // Wait! Let's check if profile_id can be passed or if provider_id is also returned or can be passed.
+            if (!provider || !provider.provider_id) {
+              showError('Provider profile information is incomplete.');
+              return;
+            }
             navigation.navigate('BookingForm', {
-              provider_id: provider.profile_id, // We'll pass profile_id or check provider_id
+              provider_id: provider.provider_id,
               profile_id: provider.profile_id,
               provider_name: provider.user_name,
               title: provider.title,

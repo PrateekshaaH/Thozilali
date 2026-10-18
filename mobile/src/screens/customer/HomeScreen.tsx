@@ -34,6 +34,7 @@ interface CategoryItem {
 
 interface ProviderItem {
   profile_id: string;
+  provider_id?: string;
   user_name: string;
   category: {
     category_id: string;

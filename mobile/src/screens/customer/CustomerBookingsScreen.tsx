@@ -24,6 +24,7 @@ import { CardSkeleton } from '../../components/Skeleton';
 import { EmptyState } from '../../components/EmptyState';
 import { api } from '../../api';
 import { useToast } from '../../context/ToastContext';
+import { getCategoryIcon } from '../../utils/categoryIcons';
 
 type Props = CustomerBookingsScreenProps;
 
@@ -37,6 +38,14 @@ export interface BookingResponse {
   scheduled_time: string;
   completed_at?: string;
   description?: string;
+  provider_name?: string;
+  customer_name?: string;
+  client_name?: string;
+  category_name?: string;
+  profile_title?: string;
+  service_title?: string;
+  notes?: string;
+  address?: string;
 }
 
 export const CustomerBookingsScreen: React.FC<Props> = ({ navigation }) => {
@@ -162,64 +171,111 @@ export const CustomerBookingsScreen: React.FC<Props> = ({ navigation }) => {
               >
                 <View style={styles.bookingHeader}>
                   <View style={styles.bookingTitleWrapper}>
-                    <Text style={styles.bookingPrice}>₹{item.agreed_price}</Text>
-                    <Text style={styles.bookingDate}>
-                      {new Date(item.scheduled_time).toLocaleString(undefined, {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
+                    <Text style={styles.serviceTitle} numberOfLines={1}>
+                      {item.service_title || item.profile_title || 'Service Booking'}
                     </Text>
+                    {item.category_name ? (
+                      <View style={styles.categoryBadge}>
+                        <Ionicons
+                          name={getCategoryIcon(item.category_name)}
+                          size={12}
+                          color={theme.colors.primary}
+                          style={{ marginRight: 4 }}
+                        />
+                        <Text style={styles.categoryBadgeText}>{item.category_name}</Text>
+                      </View>
+                    ) : null}
                   </View>
                   <StatusBadge status={item.status} />
                 </View>
 
-                {item.description ? (
-                  <Text style={styles.descriptionText} numberOfLines={2}>
-                    {item.description}
+                {/* Provider Name */}
+                <View style={styles.infoRow}>
+                  <Ionicons name="person-outline" size={14} color={theme.colors.textSecondary} style={styles.infoIcon} />
+                  <Text style={styles.providerNameText}>
+                    {item.provider_name || 'Service Provider'}
                   </Text>
+                </View>
+
+                {/* Scheduled Date & Time */}
+                <View style={styles.infoRow}>
+                  <Ionicons name="calendar-outline" size={14} color={theme.colors.textSecondary} style={styles.infoIcon} />
+                  <Text style={styles.bookingDate}>
+                    {new Date(item.scheduled_time).toLocaleString(undefined, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
+                  </Text>
+                </View>
+
+                {/* Service Address */}
+                {item.address ? (
+                  <View style={styles.infoRow}>
+                    <Ionicons name="location-outline" size={14} color={theme.colors.textSecondary} style={styles.infoIcon} />
+                    <Text style={styles.addressText} numberOfLines={2}>
+                      {item.address}
+                    </Text>
+                  </View>
                 ) : null}
 
-                {/* Status Action Buttons */}
-                <View style={styles.actionRow}>
-                  {statusLower === 'pending' && (
-                    <Button
-                      title="Cancel Booking"
-                      variant="outline"
-                      size="sm"
-                      loading={isActionLoading}
-                      onPress={() => handleCancelBooking(item.booking_id)}
-                      style={styles.actionBtn}
-                    />
-                  )}
+                {/* Task Notes / Description */}
+                {(item.notes || item.description) ? (
+                  <View style={styles.notesBox}>
+                    <Text style={styles.notesLabel}>Task Notes:</Text>
+                    <Text style={styles.descriptionText} numberOfLines={2}>
+                      {item.notes || item.description}
+                    </Text>
+                  </View>
+                ) : null}
 
-                  {statusLower === 'completed' && (
-                    <Button
-                      title="Pay Now"
-                      variant="primary"
-                      size="sm"
-                      loading={isActionLoading}
-                      onPress={() => handleMarkPaid(item.booking_id)}
-                      style={styles.actionBtn}
-                    />
-                  )}
+                {/* Price and Actions footer */}
+                <View style={styles.footerRow}>
+                  <View>
+                    <Text style={styles.priceLabel}>Agreed Price</Text>
+                    <Text style={styles.bookingPrice}>₹{item.agreed_price}</Text>
+                  </View>
 
-                  {statusLower === 'paid' && (
-                    <Button
-                      title="Leave a Review"
-                      variant="secondary"
-                      size="sm"
-                      icon={
-                        <Ionicons
-                          name="star"
-                          size={14}
-                          color={theme.colors.star}
-                          style={{ marginRight: 6 }}
-                        />
-                      }
-                      onPress={() => setSelectedBookingForReview(item)}
-                      style={styles.actionBtn}
-                    />
-                  )}
+                  <View style={styles.actionRow}>
+                    {statusLower === 'pending' && (
+                      <Button
+                        title="Cancel Booking"
+                        variant="outline"
+                        size="sm"
+                        loading={isActionLoading}
+                        onPress={() => handleCancelBooking(item.booking_id)}
+                        style={styles.actionBtn}
+                      />
+                    )}
+
+                    {statusLower === 'completed' && (
+                      <Button
+                        title="Pay Now"
+                        variant="primary"
+                        size="sm"
+                        loading={isActionLoading}
+                        onPress={() => handleMarkPaid(item.booking_id)}
+                        style={styles.actionBtn}
+                      />
+                    )}
+
+                    {statusLower === 'paid' && (
+                      <Button
+                        title="Leave a Review"
+                        variant="secondary"
+                        size="sm"
+                        icon={
+                          <Ionicons
+                            name="star"
+                            size={14}
+                            color={theme.colors.star}
+                            style={{ marginRight: 6 }}
+                          />
+                        }
+                        onPress={() => setSelectedBookingForReview(item)}
+                        style={styles.actionBtn}
+                      />
+                    )}
+                  </View>
                 </View>
               </Card>
             );
@@ -315,27 +371,84 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 8,
   },
-  bookingPrice: {
-    fontSize: theme.fontSize.lg,
-    fontWeight: '800',
+  serviceTitle: {
+    fontFamily: theme.fonts.headingSemiBold,
+    fontSize: theme.fontSize.md,
+    color: theme.colors.textPrimary,
+  },
+  categoryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.primaryMuted,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: theme.radius.sm,
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  categoryBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
     color: theme.colors.primary,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  infoIcon: {
+    marginRight: 6,
+  },
+  providerNameText: {
+    fontSize: theme.fontSize.xs,
+    fontWeight: '600',
+    color: theme.colors.textPrimary,
   },
   bookingDate: {
     fontSize: theme.fontSize.xs,
     color: theme.colors.textSecondary,
-    marginTop: 2,
+  },
+  addressText: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textSecondary,
+    flex: 1,
+  },
+  notesBox: {
+    backgroundColor: theme.colors.surface,
+    padding: theme.spacing.xs,
+    borderRadius: theme.radius.sm,
+    marginTop: theme.spacing.xs,
+  },
+  notesLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: theme.colors.textMuted,
+    marginBottom: 2,
   },
   descriptionText: {
     fontSize: theme.fontSize.xs,
     color: theme.colors.textSecondary,
-    marginVertical: theme.spacing.xs,
     lineHeight: 18,
   },
-  actionRow: {
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginTop: theme.spacing.sm,
     paddingTop: theme.spacing.xs,
     borderTopWidth: 1,
     borderTopColor: theme.colors.cardBorder,
+  },
+  priceLabel: {
+    fontSize: 10,
+    color: theme.colors.textMuted,
+  },
+  bookingPrice: {
+    fontSize: theme.fontSize.md,
+    fontWeight: '800',
+    color: theme.colors.primary,
+  },
+  actionRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
   },

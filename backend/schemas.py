@@ -58,6 +58,8 @@ class BookingCreate(BaseModel):
     agreed_price: float = Field(..., gt=0, description="Agreed service price")
     scheduled_time: datetime
     description: Optional[str] = None
+    address: Optional[str] = None
+    notes: Optional[str] = None
 
 
 class BookingStatusUpdate(BaseModel):
@@ -75,6 +77,17 @@ class BookingResponse(BaseModel):
     agreed_price: float
     scheduled_time: datetime
     completed_at: Optional[datetime] = None
+
+    # Enriched booking details
+    provider_name: Optional[str] = None
+    customer_name: Optional[str] = None
+    client_name: Optional[str] = None
+    category_name: Optional[str] = None
+    profile_title: Optional[str] = None
+    service_title: Optional[str] = None
+    description: Optional[str] = None
+    notes: Optional[str] = None
+    address: Optional[str] = None
 
 
 # Admin Schemas
@@ -214,6 +227,7 @@ class PublicProviderItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     profile_id: UUID
+    provider_id: UUID
     user_name: str
     category: CategorySimple
     title: str

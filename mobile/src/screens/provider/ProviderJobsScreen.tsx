@@ -18,6 +18,8 @@ import { CardSkeleton } from '../../components/Skeleton';
 import { EmptyState } from '../../components/EmptyState';
 import { api } from '../../api';
 import { useToast } from '../../context/ToastContext';
+import { getCategoryIcon } from '../../utils/categoryIcons';
+import { Ionicons } from '@expo/vector-icons';
 
 type Props = ProviderJobsScreenProps;
 
@@ -31,6 +33,14 @@ interface BookingResponse {
   scheduled_time: string;
   completed_at?: string;
   description?: string;
+  provider_name?: string;
+  customer_name?: string;
+  client_name?: string;
+  category_name?: string;
+  profile_title?: string;
+  service_title?: string;
+  notes?: string;
+  address?: string;
 }
 
 export const ProviderJobsScreen: React.FC<Props> = ({ navigation }) => {
@@ -160,23 +170,68 @@ export const ProviderJobsScreen: React.FC<Props> = ({ navigation }) => {
                 style={styles.card}
               >
                 <View style={styles.cardHeader}>
-                  <View>
-                    <Text style={styles.priceText}>Agreed: ₹{item.agreed_price}</Text>
-                    <Text style={styles.dateText}>
-                      {new Date(item.scheduled_time).toLocaleString(undefined, {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
+                  <View style={{ flex: 1, marginRight: 8 }}>
+                    <Text style={styles.serviceTitle} numberOfLines={1}>
+                      {item.service_title || item.profile_title || 'Service Job'}
                     </Text>
+                    {item.category_name ? (
+                      <View style={styles.categoryBadge}>
+                        <Ionicons
+                          name={getCategoryIcon(item.category_name)}
+                          size={12}
+                          color={theme.colors.primary}
+                          style={{ marginRight: 4 }}
+                        />
+                        <Text style={styles.categoryBadgeText}>{item.category_name}</Text>
+                      </View>
+                    ) : null}
                   </View>
                   <StatusBadge status={item.status} />
                 </View>
 
-                {item.description ? (
-                  <Text style={styles.descriptionText} numberOfLines={2}>
-                    {item.description}
+                {/* Customer Name */}
+                <View style={styles.infoRow}>
+                  <Ionicons name="person-outline" size={14} color={theme.colors.textSecondary} style={styles.infoIcon} />
+                  <Text style={styles.customerNameText}>
+                    Client: {item.customer_name || item.client_name || 'Customer'}
                   </Text>
+                </View>
+
+                {/* Scheduled Date & Time */}
+                <View style={styles.infoRow}>
+                  <Ionicons name="calendar-outline" size={14} color={theme.colors.textSecondary} style={styles.infoIcon} />
+                  <Text style={styles.dateText}>
+                    {new Date(item.scheduled_time).toLocaleString(undefined, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
+                  </Text>
+                </View>
+
+                {/* Service Address */}
+                {item.address ? (
+                  <View style={styles.infoRow}>
+                    <Ionicons name="location-outline" size={14} color={theme.colors.textSecondary} style={styles.infoIcon} />
+                    <Text style={styles.addressText} numberOfLines={2}>
+                      {item.address}
+                    </Text>
+                  </View>
                 ) : null}
+
+                {/* Task Notes */}
+                {(item.notes || item.description) ? (
+                  <View style={styles.notesBox}>
+                    <Text style={styles.notesLabel}>Task Notes:</Text>
+                    <Text style={styles.descriptionText} numberOfLines={2}>
+                      {item.notes || item.description}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <View style={styles.priceRow}>
+                  <Text style={styles.priceLabel}>Agreed Price:</Text>
+                  <Text style={styles.priceText}>₹{item.agreed_price}</Text>
+                </View>
 
                 {/* State Machine Action Button */}
                 <View style={styles.actionRow}>
@@ -276,15 +331,74 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: theme.spacing.xs,
   },
-  priceText: {
-    fontSize: theme.fontSize.lg,
-    fontWeight: '800',
+  serviceTitle: {
+    fontFamily: theme.fonts.headingSemiBold,
+    fontSize: theme.fontSize.md,
+    color: theme.colors.textPrimary,
+  },
+  categoryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.primaryMuted,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: theme.radius.sm,
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  categoryBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
     color: theme.colors.primary,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  infoIcon: {
+    marginRight: 6,
+  },
+  customerNameText: {
+    fontSize: theme.fontSize.xs,
+    fontWeight: '600',
+    color: theme.colors.textPrimary,
   },
   dateText: {
     fontSize: theme.fontSize.xs,
     color: theme.colors.textSecondary,
-    marginTop: 2,
+  },
+  addressText: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textSecondary,
+    flex: 1,
+  },
+  notesBox: {
+    backgroundColor: theme.colors.surface,
+    padding: theme.spacing.xs,
+    borderRadius: theme.radius.sm,
+    marginTop: theme.spacing.xs,
+  },
+  notesLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: theme.colors.textMuted,
+    marginBottom: 2,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: theme.spacing.xs,
+  },
+  priceLabel: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textMuted,
+    marginRight: 4,
+  },
+  priceText: {
+    fontSize: theme.fontSize.md,
+    fontWeight: '800',
+    color: theme.colors.primary,
   },
   descriptionText: {
     fontSize: theme.fontSize.xs,

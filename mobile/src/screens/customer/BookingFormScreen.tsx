@@ -63,18 +63,27 @@ export const BookingFormScreen: React.FC<Props> = ({ navigation, route }) => {
       return;
     }
 
+    if (!provider_id) {
+      showError('Provider ID is missing. Please select the provider again.');
+      return;
+    }
+    if (!profile_id) {
+      showError('Service Profile ID is missing. Please select the provider again.');
+      return;
+    }
+
     const description = `Address: ${address.trim()}\nNotes: ${notes.trim()}`;
 
     setLoading(true);
     try {
-      // In backend, booking requires provider_id (user_id) and profile_id.
-      // If provider_id wasn't available, we send profile_id as provider_id or fetch.
       await api.post('/bookings', {
-        provider_id: provider_id || profile_id,
+        provider_id,
         profile_id,
         agreed_price: priceNum,
         scheduled_time: scheduledDateTime,
         description,
+        address: address.trim(),
+        notes: notes.trim(),
       });
 
       showSuccess('Booking request sent successfully!');
