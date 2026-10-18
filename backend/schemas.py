@@ -268,3 +268,61 @@ class ProfileUpdate(BaseModel):
     experience_years: Optional[int] = Field(None, ge=0)
     is_active: Optional[bool] = None
 
+
+# Support Schemas
+class SupportChatMessage(BaseModel):
+    role: str = Field(..., description="Role: 'user' or 'assistant'")
+    content: str = Field(..., min_length=1, max_length=1000, description="Message text (max 1000 chars)")
+
+
+class SupportChatRequest(BaseModel):
+    messages: List[SupportChatMessage] = Field(..., min_length=1, description="Conversation messages")
+
+
+class SupportChatResponse(BaseModel):
+    reply: str
+    suggest_human: bool
+
+
+class TicketCreate(BaseModel):
+    subject: str = Field(..., min_length=1, max_length=200, description="Ticket subject (max 200 chars)")
+    message: str = Field(..., min_length=1, max_length=1000, description="Ticket description (max 1000 chars)")
+
+
+class TicketResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    subject: str
+    message: str
+    status: str
+    admin_reply: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AdminTicketItem(BaseModel):
+    id: UUID
+    user_id: UUID
+    user_name: str
+    user_type: str
+    subject: str
+    message: str
+    status: str
+    admin_reply: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AdminTicketListResponse(BaseModel):
+    total: int
+    page: int
+    page_size: int
+    tickets: List[AdminTicketItem]
+
+
+class AdminTicketUpdate(BaseModel):
+    admin_reply: Optional[str] = Field(None, max_length=2000, description="Admin reply to ticket")
+    status: Optional[str] = Field(None, description="Status: 'open' or 'resolved'")
+
