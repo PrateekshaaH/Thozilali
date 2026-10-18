@@ -1,0 +1,9 @@
+{
+  "buildCommand": "node build-all.mjs",
+  "outputDirectory": "mobile/dist",
+  "installCommand": "echo skip",
+  "rewrites": [
+    { "source": "/admin/:path*", "destination": "/admin/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
