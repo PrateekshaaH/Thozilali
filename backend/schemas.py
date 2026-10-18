@@ -200,3 +200,57 @@ class ProviderRatingSummary(BaseModel):
     profile_id: UUID
     average_rating: float
     total_reviews: int
+
+
+# Public & Provider Profile Schemas
+class CategorySimple(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    category_id: UUID
+    category_name: str
+
+
+class PublicProviderItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    profile_id: UUID
+    user_name: str
+    category: CategorySimple
+    title: str
+    bio: Optional[str] = None
+    hourly_rate: Optional[float] = None
+    fixed_rate: Optional[float] = None
+    experience_years: int = 0
+    is_active: bool
+    avg_rating: float = 0.0
+    review_count: int = 0
+
+
+class PublicProviderListResponse(BaseModel):
+    total: int
+    page: int
+    page_size: int
+    providers: List[PublicProviderItem]
+
+
+class ProfileCreate(BaseModel):
+    category_id: UUID
+    title: str = Field(..., min_length=1, description="Profile title")
+    bio: Optional[str] = Field(None, description="Profile description / bio")
+    description: Optional[str] = Field(None, description="Alternative field name for description")
+    hourly_rate: Optional[float] = Field(None, ge=0)
+    fixed_rate: Optional[float] = Field(None, ge=0)
+    experience_years: int = Field(0, ge=0)
+    is_active: Optional[bool] = True
+
+
+class ProfileUpdate(BaseModel):
+    category_id: Optional[UUID] = None
+    title: Optional[str] = Field(None, min_length=1)
+    bio: Optional[str] = None
+    description: Optional[str] = None
+    hourly_rate: Optional[float] = Field(None, ge=0)
+    fixed_rate: Optional[float] = Field(None, ge=0)
+    experience_years: Optional[int] = Field(None, ge=0)
+    is_active: Optional[bool] = None
+

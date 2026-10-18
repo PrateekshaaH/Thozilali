@@ -1,0 +1,171 @@
+import React from 'react';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { theme } from '../../theme';
+import { Logo } from '../../components/Logo';
+import { Card } from '../../components/Card';
+import { Button } from '../../components/Button';
+import { useAuth } from '../../auth/AuthContext';
+
+export const CustomerProfileScreen: React.FC = () => {
+  const { user, logout } = useAuth();
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>My Profile</Text>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <Card style={styles.profileCard}>
+          <View style={styles.avatarLarge}>
+            <Text style={styles.avatarText}>
+              {(user?.full_name || 'C').charAt(0).toUpperCase()}
+            </Text>
+          </View>
+
+          <Text style={styles.name}>{user?.full_name || 'Customer'}</Text>
+          <Text style={styles.roleBadge}>Client / Customer</Text>
+
+          <View style={styles.infoSection}>
+            <View style={styles.infoRow}>
+              <Ionicons name="call-outline" size={20} color={theme.colors.primary} style={styles.infoIcon} />
+              <View>
+                <Text style={styles.infoLabel}>Phone Number</Text>
+                <Text style={styles.infoValue}>{user?.phone_number || 'Not provided'}</Text>
+              </View>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Ionicons name="shield-checkmark-outline" size={20} color={theme.colors.primary} style={styles.infoIcon} />
+              <View>
+                <Text style={styles.infoLabel}>Account ID</Text>
+                <Text style={styles.infoValue} numberOfLines={1}>
+                  {user?.user_id || '—'}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </Card>
+
+        <View style={styles.appInfoCard}>
+          <Logo size={40} />
+          <Text style={styles.appName}>Thozhilali</Text>
+          <Text style={styles.appVersion}>Version 1.0.0</Text>
+        </View>
+
+        <Button
+          title="Log Out"
+          variant="danger"
+          size="lg"
+          icon={<Ionicons name="log-out-outline" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />}
+          onPress={logout}
+          style={styles.logoutBtn}
+        />
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  header: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    backgroundColor: theme.colors.card,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  headerTitle: {
+    fontFamily: theme.fonts.headingSemiBold,
+    fontSize: theme.fontSize.xl,
+    color: theme.colors.primary,
+  },
+  scrollContent: {
+    padding: theme.spacing.md,
+    paddingBottom: theme.spacing.xxl,
+  },
+  profileCard: {
+    alignItems: 'center',
+    paddingVertical: theme.spacing.xl,
+    marginBottom: theme.spacing.lg,
+  },
+  avatarLarge: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: theme.spacing.md,
+    ...theme.shadows.md,
+  },
+  avatarText: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  name: {
+    fontFamily: theme.fonts.headingSemiBold,
+    fontSize: theme.fontSize.xl,
+    color: theme.colors.textPrimary,
+  },
+  roleBadge: {
+    fontSize: theme.fontSize.xs,
+    fontWeight: '700',
+    color: theme.colors.primary,
+    backgroundColor: theme.colors.primaryMuted,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: theme.radius.pill,
+    marginTop: 6,
+    marginBottom: theme.spacing.lg,
+  },
+  infoSection: {
+    width: '100%',
+    paddingTop: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.cardBorder,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: theme.spacing.md,
+  },
+  infoIcon: {
+    marginRight: 14,
+    width: 24,
+  },
+  infoLabel: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textMuted,
+  },
+  infoValue: {
+    fontSize: theme.fontSize.sm,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
+    marginTop: 2,
+  },
+  appInfoCard: {
+    alignItems: 'center',
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.xl,
+  },
+  appName: {
+    fontFamily: theme.fonts.headingSemiBold,
+    fontSize: theme.fontSize.md,
+    color: theme.colors.primary,
+    marginTop: 6,
+  },
+  appVersion: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textMuted,
+    marginTop: 2,
+  },
+  logoutBtn: {
+    marginTop: theme.spacing.xs,
+  },
+});

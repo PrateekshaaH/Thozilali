@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -13,7 +14,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 def signup(payload: UserSignup, db: Session = Depends(get_db)):
     """
     Register a new user in the database and generate a 6-digit OTP.
-    For testing purposes, the generated OTP is returned in the response.
+    For testing purposes, the generated OTP is returned in the response when DEV_OTP is true.
     """
     # Check if user already exists with this phone number
     existing_user = db.query(User).filter(User.phone_number == payload.phone_number).first()
@@ -35,11 +36,12 @@ def signup(payload: UserSignup, db: Session = Depends(get_db)):
 
     # Generate OTP
     otp_code = generate_otp(payload.phone_number)
+    dev_otp = os.getenv("DEV_OTP", "true").lower() == "true"
 
     return OTPResponse(
         message="User created successfully. OTP generated.",
         phone_number=payload.phone_number,
-        otp_code=otp_code,
+        otp_code=otp_code if dev_otp else None,
     )
 
 
@@ -57,11 +59,12 @@ def login(payload: OTPRequest, db: Session = Depends(get_db)):
 
     # Generate OTP
     otp_code = generate_otp(payload.phone_number)
+    dev_otp = os.getenv("DEV_OTP", "true").lower() == "true"
 
     return OTPResponse(
         message="OTP sent successfully.",
         phone_number=payload.phone_number,
-        otp_code=otp_code,
+        otp_code=otp_code if dev_otp else None,
     )
 
 

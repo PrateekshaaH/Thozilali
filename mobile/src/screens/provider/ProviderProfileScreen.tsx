@@ -1,0 +1,352 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  RefreshControl,
+  SafeAreaView,
+} from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
+import { ProviderProfileScreenProps } from '../../navigation/types';
+import { theme } from '../../theme';
+import { Logo } from '../../components/Logo';
+import { Card } from '../../components/Card';
+import { Button } from '../../components/Button';
+import { CardSkeleton } from '../../components/Skeleton';
+import { EmptyState } from '../../components/EmptyState';
+import { api } from '../../api';
+import { useAuth } from '../../auth/AuthContext';
+import { useToast } from '../../context/ToastContext';
+
+type Props = ProviderProfileScreenProps;
+
+interface ProfileResponse {
+  profile_id: string;
+  user_id: string;
+  category_id: string;
+  title: string;
+  description: string;
+  hourly_rate?: number;
+  fixed_rate?: number;
+  experience_years: number;
+  is_active: boolean;
+}
+
+export const ProviderProfileScreen: React.FC<Props> = ({ navigation }) => {
+  const { user, logout } = useAuth();
+  const [profiles, setProfiles] = useState<ProfileResponse[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const { showError } = useToast();
+
+  const fetchMyProfiles = useCallback(async () => {
+    try {
+      const data = await api.get<ProfileResponse[]>('/providers/me/profiles');
+      setProfiles(data || []);
+    } catch (err: any) {
+      showError(err.message || 'Failed to fetch provider profiles');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchMyProfiles();
+  }, [fetchMyProfiles]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchMyProfiles();
+    setRefreshing(false);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Provider Profile</Text>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+          />
+        }
+      >
+        {/* Account Info Card */}
+        <Card style={styles.accountCard}>
+          <View style={styles.avatarLarge}>
+            <Text style={styles.avatarText}>
+              {(user?.full_name || 'P').charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <Text style={styles.userName}>{user?.full_name || 'Service Provider'}</Text>
+          <Text style={styles.roleBadge}>Registered Service Provider</Text>
+          <Text style={styles.userPhone}>Phone: {user?.phone_number || '—'}</Text>
+        </Card>
+
+        {/* Profiles Section Header */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>My Service Profiles ({profiles.length})</Text>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('CreateEditProfile', {})}
+            style={styles.addBtn}
+          >
+            <Ionicons name="add-circle-outline" size={20} color={theme.colors.primary} />
+            <Text style={styles.addBtnText}>Add New Profile</Text>
+          </TouchableOpacity>
+        </View>
+
+        {loading ? (
+          <CardSkeleton />
+        ) : profiles.length === 0 ? (
+          <View style={styles.noProfileBox}>
+            <EmptyState
+              icon="construct-outline"
+              title="No service profile created"
+              description="To receive booking requests from clients, you must create at least one service profile."
+              actionTitle="Create Your Service Profile"
+              onAction={() => navigation.navigate('CreateEditProfile', {})}
+            />
+          </View>
+        ) : (
+          profiles.map(profile => (
+            <Card key={profile.profile_id} style={styles.profileCard}>
+              <View style={styles.profileCardHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.profileTitle}>{profile.title}</Text>
+                  <Text style={styles.experienceText}>
+                    {profile.experience_years} years experience
+                  </Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.activeBadge,
+                    { backgroundColor: profile.is_active ? theme.colors.successBg : theme.colors.errorBg },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.activeBadgeText,
+                      { color: profile.is_active ? theme.colors.success : theme.colors.error },
+                    ]}
+                  >
+                    {profile.is_active ? 'Active' : 'Inactive'}
+                  </Text>
+                </View>
+              </View>
+
+              {profile.description ? (
+                <Text style={styles.bioText} numberOfLines={2}>
+                  {profile.description}
+                </Text>
+              ) : null}
+
+              <View style={styles.profileCardFooter}>
+                <Text style={styles.rateText}>
+                  {profile.hourly_rate
+                    ? `₹${profile.hourly_rate}/hr`
+                    : profile.fixed_rate
+                    ? `₹${profile.fixed_rate} fixed`
+                    : 'Flexible'}
+                </Text>
+
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('CreateEditProfile', { profile })}
+                  style={styles.editBtn}
+                >
+                  <Ionicons name="create-outline" size={16} color={theme.colors.primary} />
+                  <Text style={styles.editBtnText}>Edit</Text>
+                </TouchableOpacity>
+              </View>
+            </Card>
+          ))
+        )}
+
+        <View style={styles.appInfoCard}>
+          <Logo size={40} />
+          <Text style={styles.appName}>Thozhilali Provider Portal</Text>
+        </View>
+
+        <Button
+          title="Log Out"
+          variant="danger"
+          size="lg"
+          icon={<Ionicons name="log-out-outline" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />}
+          onPress={logout}
+          style={styles.logoutBtn}
+        />
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  header: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    backgroundColor: theme.colors.card,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  headerTitle: {
+    fontFamily: theme.fonts.headingSemiBold,
+    fontSize: theme.fontSize.xl,
+    color: theme.colors.primary,
+  },
+  scrollContent: {
+    padding: theme.spacing.md,
+    paddingBottom: theme.spacing.xxl,
+  },
+  accountCard: {
+    alignItems: 'center',
+    paddingVertical: theme.spacing.lg,
+    marginBottom: theme.spacing.lg,
+  },
+  avatarLarge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: theme.spacing.sm,
+    ...theme.shadows.md,
+  },
+  avatarText: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  userName: {
+    fontFamily: theme.fonts.headingSemiBold,
+    fontSize: theme.fontSize.lg,
+    color: theme.colors.textPrimary,
+  },
+  roleBadge: {
+    fontSize: theme.fontSize.xs,
+    fontWeight: '700',
+    color: theme.colors.primary,
+    backgroundColor: theme.colors.primaryMuted,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: theme.radius.pill,
+    marginTop: 4,
+  },
+  userPhone: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textSecondary,
+    marginTop: 6,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: theme.spacing.sm,
+  },
+  sectionTitle: {
+    fontFamily: theme.fonts.headingSemiBold,
+    fontSize: theme.fontSize.md,
+    color: theme.colors.textPrimary,
+  },
+  addBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  addBtnText: {
+    fontSize: theme.fontSize.xs,
+    fontWeight: '700',
+    color: theme.colors.primary,
+    marginLeft: 4,
+  },
+  noProfileBox: {
+    marginBottom: theme.spacing.lg,
+  },
+  profileCard: {
+    marginBottom: theme.spacing.md,
+  },
+  profileCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 6,
+  },
+  profileTitle: {
+    fontSize: theme.fontSize.md,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
+  },
+  experienceText: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textMuted,
+    marginTop: 2,
+  },
+  activeBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: theme.radius.pill,
+  },
+  activeBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  bioText: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textSecondary,
+    marginVertical: 6,
+    lineHeight: 18,
+  },
+  profileCardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: theme.spacing.xs,
+    marginTop: theme.spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.cardBorder,
+  },
+  rateText: {
+    fontSize: theme.fontSize.sm,
+    fontWeight: '800',
+    color: theme.colors.primary,
+  },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: theme.radius.sm,
+    backgroundColor: theme.colors.primaryMuted,
+  },
+  editBtnText: {
+    fontSize: theme.fontSize.xs,
+    fontWeight: '700',
+    color: theme.colors.primary,
+    marginLeft: 4,
+  },
+  appInfoCard: {
+    alignItems: 'center',
+    padding: theme.spacing.md,
+    marginVertical: theme.spacing.md,
+  },
+  appName: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textMuted,
+    marginTop: 4,
+  },
+  logoutBtn: {
+    marginTop: theme.spacing.xs,
+  },
+});
