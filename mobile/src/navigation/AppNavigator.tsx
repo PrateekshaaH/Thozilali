@@ -65,9 +65,9 @@ const CustomerTabNavigator = () => {
         tabBarStyle: {
           backgroundColor: theme.colors.card,
           borderTopColor: theme.colors.border,
-          height: 64 + insets.bottom,
-          paddingBottom: Math.max(10, insets.bottom),
-          paddingTop: 6,
+          height: 84 + insets.bottom,
+          paddingBottom: insets.bottom,
+          paddingTop: 0,
         },
         tabBarLabelStyle: {
           fontSize: 12,
@@ -133,9 +133,9 @@ const ProviderTabNavigator = () => {
         tabBarStyle: {
           backgroundColor: theme.colors.card,
           borderTopColor: theme.colors.border,
-          height: 64 + insets.bottom,
-          paddingBottom: Math.max(10, insets.bottom),
-          paddingTop: 6,
+          height: 84 + insets.bottom,
+          paddingBottom: insets.bottom,
+          paddingTop: 0,
         },
         tabBarLabelStyle: {
           fontSize: 12,
