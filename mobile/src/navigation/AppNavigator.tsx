@@ -214,7 +214,7 @@ export const AppNavigator = () => {
   const isProvider = user?.user_type === 'provider';
 
   return (
-    <NavigationContainer>
+    <NavigationContainer documentTitle={{ formatter: () => 'Thozilali' }}>
       {!token || !user ? (
         <AuthNavigator />
       ) : isProvider ? (
