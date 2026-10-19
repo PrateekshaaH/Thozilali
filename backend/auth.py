@@ -44,6 +44,14 @@ def check_otp_send_limit(phone_number: str) -> None:
     otp_send_history[phone_number] = timestamps
 
 
+def rollback_otp_send_limit(phone_number: str) -> None:
+    """Roll back the last recorded send timestamp if sending failed, so rate limits aren't burned unfairly."""
+    timestamps = otp_send_history.get(phone_number, [])
+    if timestamps:
+        timestamps.pop()
+        otp_send_history[phone_number] = timestamps
+
+
 def generate_otp(phone_number: str, pending_signup: Optional[dict] = None) -> str:
     """Generate a 6-digit OTP and store it in memory with a 5-minute expiry and attempt counter reset."""
     otp_code = f"{random.randint(0, 999999):06d}"

@@ -1,14 +1,26 @@
+import re
 from uuid import UUID
 from datetime import datetime
 from typing import Optional, List, Dict
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 
 
 class UserSignup(BaseModel):
     full_name: str = Field(..., min_length=1, description="Full name of the user")
     phone_number: str = Field(..., description="Phone number of the user")
+    email: str = Field(..., description="Email address of the user")
     user_type: str = Field(..., description="User role: customer, provider, or admin")
     accepted_terms: Optional[bool] = Field(None, description="Terms of Service and Privacy Policy acceptance")
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        if not v or not isinstance(v, str):
+            raise ValueError("Email is required")
+        v = v.strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", v):
+            raise ValueError("Invalid email format")
+        return v
 
 
 class OTPRequest(BaseModel):
@@ -31,6 +43,8 @@ class OTPResponse(BaseModel):
     message: str
     phone_number: str
     otp_code: Optional[str] = None  # Included for development/testing
+    delivery: str = "dev"  # "email" or "dev"
+    masked_email: Optional[str] = None
 
 
 # Category Schemas
