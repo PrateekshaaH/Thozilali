@@ -1,7 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import Logo from './Logo';
 
 export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
@@ -27,15 +26,15 @@ export const Layout: React.FC = () => {
       <aside className="w-64 bg-[#FFF8E7] border-r border-[#E8DFD3] flex flex-col justify-between shrink-0">
         <div>
           {/* Logo & Brand Header */}
-          <div className="p-6 flex items-center space-x-3 border-b border-[#E8DFD3]">
-            <Logo size={36} className="shrink-0" />
-            <div>
-              <h2 className="font-serif font-bold text-lg text-[#1A1412] leading-tight">
-                Thozhilali
-              </h2>
-              <span className="text-[11px] uppercase tracking-wider text-[#6B5D56] font-medium">
-                Admin Console
-              </span>
+          <div className="p-6 border-b border-[#E8DFD3]">
+            <img
+              src="/brand/thozilali-logo-burgundy.svg"
+              alt="Thozilali"
+              style={{ height: 32 }}
+              className="h-8 w-auto"
+            />
+            <div className="text-[11px] uppercase tracking-wider text-[#6B5D56] font-medium mt-1.5">
+              Admin Console
             </div>
           </div>
 

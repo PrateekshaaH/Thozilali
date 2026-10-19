@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import Logo from '../components/Logo';
 
 export const Login: React.FC = () => {
   const { login, verifyOtp } = useAuth();
@@ -55,12 +54,14 @@ export const Login: React.FC = () => {
     <div className="min-h-screen bg-[#FFFCEF] flex items-center justify-center p-4 text-[#1A1412]">
       <div className="w-full max-w-md bg-[#FFF8E7] rounded-2xl shadow-xl border border-[#E8DFD3] p-8 space-y-6">
         {/* Branding Header */}
-        <div className="text-center space-y-2 flex flex-col items-center">
-          <Logo size={64} className="mx-auto" />
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#1A1412]">
-            Thozhilali
-          </h1>
-          <p className="text-xs uppercase tracking-widest font-semibold text-[#6B5D56]">
+        <div className="text-center flex flex-col items-center">
+          <img
+            src="/brand/thozilali-logo-burgundy.svg"
+            alt="Thozilali"
+            style={{ height: 48 }}
+            className="h-12 w-auto mx-auto"
+          />
+          <p className="text-xs uppercase tracking-widest font-semibold text-[#6B5D56] mt-2">
             Admin Control Panel
           </p>
         </div>

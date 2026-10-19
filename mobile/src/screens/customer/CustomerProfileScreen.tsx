@@ -1,9 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomerProfileScreenProps } from '../../navigation/types';
 import { theme } from '../../theme';
-import { Logo } from '../../components/Logo';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { useAuth } from '../../auth/AuthContext';
@@ -70,7 +69,12 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({ na
         </Card>
 
         <View style={styles.appInfoCard}>
-          <Logo size={40} />
+          <Image
+            source={require('../../../assets/brand/png/thozilali-avatar-burgundy.png')}
+            style={{ width: 40, height: 40 }}
+            resizeMode="contain"
+            accessibilityLabel="Thozilali"
+          />
           <Text style={styles.appName}>Thozhilali</Text>
           <Text style={styles.appVersion}>Version 1.0.0</Text>
         </View>
