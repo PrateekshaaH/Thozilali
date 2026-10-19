@@ -9,12 +9,12 @@ import {
   FlatList,
   RefreshControl,
   SafeAreaView,
+  Image,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeScreenProps } from '../../navigation/types';
 import { theme } from '../../theme';
-import { Logo } from '../../components/Logo';
 import { Card } from '../../components/Card';
 import { StarRating } from '../../components/StarRating';
 import { Skeleton, CardSkeleton } from '../../components/Skeleton';
@@ -122,7 +122,12 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             <Text style={styles.greetingSub}>Welcome back,</Text>
             <Text style={styles.greetingName}>{user?.full_name || 'Valued Customer'}</Text>
           </View>
-          <Logo size={42} />
+          <Image
+            source={require('../../../assets/brand/png/thozilali-avatar-burgundy.png')}
+            style={{ width: 42, height: 42 }}
+            resizeMode="contain"
+            accessibilityLabel="Thozilali"
+          />
         </View>
 
         {/* Hero Banner / Search Box */}

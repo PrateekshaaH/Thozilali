@@ -8,11 +8,11 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
+  Image,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/types';
 import { theme } from '../../theme';
-import { Logo } from '../../components/Logo';
 import { Button } from '../../components/Button';
 import { api, ApiError } from '../../api';
 import { useToast } from '../../context/ToastContext';
@@ -58,7 +58,12 @@ export const PhoneScreen: React.FC<Props> = ({ navigation }) => {
   const content = (
     <View style={styles.inner}>
       <View style={styles.header}>
-        <Logo size={60} />
+        <Image
+          source={require('../../../assets/brand/png/thozilali-logo-burgundy.png')}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityLabel="Thozilali"
+        />
         <Text style={styles.title}>Enter Phone Number</Text>
         <Text style={styles.subtitle}>
           We will send a 6-digit verification code to confirm your number.
@@ -132,11 +137,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 20,
   },
+  logo: {
+    width: 180,
+    aspectRatio: 3.25,
+    marginBottom: 24,
+  },
   title: {
     fontFamily: theme.fonts.heading,
     fontSize: theme.fontSize.xxl,
     color: theme.colors.primary,
-    marginTop: theme.spacing.lg,
+    marginTop: 0,
     marginBottom: theme.spacing.xs,
     textAlign: 'center',
   },

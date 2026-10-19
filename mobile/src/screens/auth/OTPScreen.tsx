@@ -7,12 +7,12 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthStackParamList } from '../../navigation/types';
 import { theme } from '../../theme';
-import { Logo } from '../../components/Logo';
 import { Button } from '../../components/Button';
 import { api } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
@@ -97,7 +97,12 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
     >
       <View style={styles.inner}>
         <View style={styles.header}>
-          <Logo size={60} />
+          <Image
+            source={require('../../../assets/brand/png/thozilali-logo-burgundy.png')}
+            style={styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="Thozilali"
+          />
           <Text style={styles.title}>Verify OTP</Text>
           <Text style={styles.subtitle}>
             Enter the 6-digit code sent to <Text style={styles.phoneHighlight}>+91 {phone_number}</Text>
@@ -172,11 +177,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 10,
   },
+  logo: {
+    width: 180,
+    aspectRatio: 3.25,
+    marginBottom: 24,
+  },
   title: {
     fontFamily: theme.fonts.heading,
     fontSize: theme.fontSize.xxl,
     color: theme.colors.primary,
-    marginTop: theme.spacing.md,
+    marginTop: 0,
     marginBottom: theme.spacing.xs,
     textAlign: 'center',
   },

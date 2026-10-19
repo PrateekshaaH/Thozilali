@@ -8,12 +8,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Image,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthStackParamList } from '../../navigation/types';
 import { theme } from '../../theme';
-import { Logo } from '../../components/Logo';
 import { Button } from '../../components/Button';
 import { api } from '../../api';
 import { useToast } from '../../context/ToastContext';
@@ -73,7 +73,12 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Logo size={60} />
+          <Image
+            source={require('../../../assets/brand/png/thozilali-logo-burgundy.png')}
+            style={styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="Thozilali"
+          />
           <Text style={styles.title}>Create Your Account</Text>
           <Text style={styles.subtitle}>
             Join Thozhilali to get services done or offer your skills.
@@ -182,11 +187,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: theme.spacing.lg,
   },
+  logo: {
+    width: 180,
+    aspectRatio: 3.25,
+    marginBottom: 24,
+  },
   title: {
     fontFamily: theme.fonts.heading,
     fontSize: theme.fontSize.xxl,
     color: theme.colors.primary,
-    marginTop: theme.spacing.md,
+    marginTop: 0,
     marginBottom: theme.spacing.xs,
     textAlign: 'center',
   },

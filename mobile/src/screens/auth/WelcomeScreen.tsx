@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, Image, Dimensions } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/types';
 import { theme } from '../../theme';
-import { Logo } from '../../components/Logo';
 import { Button } from '../../components/Button';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
@@ -18,11 +17,12 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
       </View>
 
       <View style={styles.content}>
-        <View style={styles.logoWrapper}>
-          <Logo size={100} />
-        </View>
-
-        <Text style={styles.title}>Thozhilali</Text>
+        <Image
+          source={require('../../../assets/brand/png/thozilali-logo-burgundy.png')}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityLabel="Thozilali"
+        />
         <Text style={styles.tagline}>
           Connecting trusted local service professionals with homeowners & businesses.
         </Text>
@@ -78,19 +78,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.xl,
     marginTop: 40,
   },
-  logoWrapper: {
+  logo: {
+    width: 240,
+    aspectRatio: 3.25,
     marginBottom: theme.spacing.lg,
-    padding: theme.spacing.sm,
-    backgroundColor: theme.colors.card,
-    borderRadius: 60,
-    ...theme.shadows.md,
-  },
-  title: {
-    fontFamily: theme.fonts.heading,
-    fontSize: theme.fontSize.title,
-    color: theme.colors.primary,
-    marginBottom: theme.spacing.sm,
-    textAlign: 'center',
   },
   tagline: {
     fontSize: theme.fontSize.md,

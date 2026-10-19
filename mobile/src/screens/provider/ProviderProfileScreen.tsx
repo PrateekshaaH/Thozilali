@@ -7,12 +7,12 @@ import {
   TouchableOpacity,
   RefreshControl,
   SafeAreaView,
+  Image,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { ProviderProfileScreenProps } from '../../navigation/types';
 import { theme } from '../../theme';
-import { Logo } from '../../components/Logo';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { CardSkeleton } from '../../components/Skeleton';
@@ -192,7 +192,12 @@ export const ProviderProfileScreen: React.FC<Props> = ({ navigation }) => {
         </Card>
 
         <View style={styles.appInfoCard}>
-          <Logo size={40} />
+          <Image
+            source={require('../../../assets/brand/png/thozilali-avatar-burgundy.png')}
+            style={{ width: 40, height: 40 }}
+            resizeMode="contain"
+            accessibilityLabel="Thozilali"
+          />
           <Text style={styles.appName}>Thozhilali Provider Portal</Text>
         </View>
 

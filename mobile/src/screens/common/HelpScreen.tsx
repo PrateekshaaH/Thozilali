@@ -13,6 +13,7 @@ import {
   Animated,
   RefreshControl,
   Modal,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../theme';
@@ -294,7 +295,15 @@ export const HelpScreen: React.FC<HelpScreenProps> = ({ navigation }) => {
             <Ionicons name="arrow-back" size={24} color={theme.colors.primary} />
           </TouchableOpacity>
           <View style={styles.headerTitleContainer}>
-            <Text style={styles.headerTitle}>Help & Support</Text>
+            <View style={styles.headerTitleRow}>
+              <Image
+                source={require('../../../assets/brand/png/thozilali-mark-burgundy.png')}
+                style={styles.headerMark}
+                resizeMode="contain"
+                accessibilityLabel="Thozilali"
+              />
+              <Text style={styles.headerTitle}>Help & Support</Text>
+            </View>
             <Text style={styles.headerSubtitle}>AI Assistant & Customer Desk</Text>
           </View>
           <TouchableOpacity
@@ -694,6 +703,15 @@ const styles = StyleSheet.create({
   },
   headerTitleContainer: {
     flex: 1,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerMark: {
+    height: 28,
+    width: 20,
+    marginRight: 8,
   },
   headerTitle: {
     fontFamily: theme.fonts.headingSemiBold,
