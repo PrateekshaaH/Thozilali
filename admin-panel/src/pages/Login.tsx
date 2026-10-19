@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import logo from '../assets/brand/thozilali-logo-burgundy.svg';
 
 export const Login: React.FC = () => {
   const { login, verifyOtp } = useAuth();
@@ -56,9 +57,9 @@ export const Login: React.FC = () => {
         {/* Branding Header */}
         <div className="text-center flex flex-col items-center">
           <img
-            src="/brand/thozilali-logo-burgundy.svg"
+            src={logo}
             alt="Thozilali"
-            style={{ height: 48 }}
+            height={48}
             className="h-12 w-auto mx-auto"
           />
           <p className="text-xs uppercase tracking-widest font-semibold text-[#6B5D56] mt-2">

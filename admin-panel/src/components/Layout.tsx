@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import logo from '../assets/brand/thozilali-logo-burgundy.svg';
 
 export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
@@ -28,9 +29,9 @@ export const Layout: React.FC = () => {
           {/* Logo & Brand Header */}
           <div className="p-6 border-b border-[#E8DFD3]">
             <img
-              src="/brand/thozilali-logo-burgundy.svg"
+              src={logo}
               alt="Thozilali"
-              style={{ height: 32 }}
+              height={32}
               className="h-8 w-auto"
             />
             <div className="text-[11px] uppercase tracking-wider text-[#6B5D56] font-medium mt-1.5">
