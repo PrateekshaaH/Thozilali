@@ -129,13 +129,13 @@ const styles = StyleSheet.create({
   inner: {
     flex: 1,
     paddingHorizontal: theme.spacing.xl,
-    justifyContent: 'space-between',
-    paddingTop: theme.spacing.xxl,
-    paddingBottom: theme.spacing.xl,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   header: {
     alignItems: 'center',
-    marginTop: 20,
+    width: '100%',
+    marginBottom: 32,
   },
   logo: {
     width: 180,
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     fontSize: theme.fontSize.xxl,
     color: theme.colors.primary,
     marginTop: 0,
-    marginBottom: theme.spacing.xs,
+    marginBottom: 8,
     textAlign: 'center',
   },
   subtitle: {
@@ -159,7 +159,6 @@ const styles = StyleSheet.create({
   },
   form: {
     width: '100%',
-    marginVertical: theme.spacing.xl,
   },
   label: {
     fontSize: theme.fontSize.sm,
@@ -190,9 +189,13 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   submitBtn: {
-    marginTop: theme.spacing.lg,
+    marginTop: 16,
   },
   footer: {
+    position: 'absolute',
+    bottom: 24,
+    left: theme.spacing.xl,
+    right: theme.spacing.xl,
     alignItems: 'center',
   },
   termsText: {

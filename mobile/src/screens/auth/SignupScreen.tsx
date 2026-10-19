@@ -106,7 +106,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
             onChangeText={setPhoneNumber}
           />
 
-          <Text style={[styles.label, { marginTop: theme.spacing.lg }]}>I want to use Thozhilali to:</Text>
+          <Text style={[styles.label, { marginTop: 16 }]}>I want to use Thozhilali to:</Text>
 
           <TouchableOpacity
             activeOpacity={0.8}
@@ -179,13 +179,17 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: theme.spacing.xl,
     paddingTop: theme.spacing.xl,
     paddingBottom: theme.spacing.xxl,
   },
   header: {
     alignItems: 'center',
-    marginBottom: theme.spacing.lg,
+    width: '100%',
+    marginBottom: 32,
   },
   logo: {
     width: 180,
@@ -197,7 +201,7 @@ const styles = StyleSheet.create({
     fontSize: theme.fontSize.xxl,
     color: theme.colors.primary,
     marginTop: 0,
-    marginBottom: theme.spacing.xs,
+    marginBottom: 8,
     textAlign: 'center',
   },
   subtitle: {
@@ -264,6 +268,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   submitBtn: {
-    marginTop: theme.spacing.xl,
+    marginTop: 16,
   },
 });

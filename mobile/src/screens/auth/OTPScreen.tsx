@@ -169,13 +169,13 @@ const styles = StyleSheet.create({
   inner: {
     flex: 1,
     paddingHorizontal: theme.spacing.xl,
-    justifyContent: 'space-between',
-    paddingTop: theme.spacing.xxl,
-    paddingBottom: theme.spacing.xl,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   header: {
     alignItems: 'center',
-    marginTop: 10,
+    width: '100%',
+    marginBottom: 32,
   },
   logo: {
     width: 180,
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     fontSize: theme.fontSize.xxl,
     color: theme.colors.primary,
     marginTop: 0,
-    marginBottom: theme.spacing.xs,
+    marginBottom: 8,
     textAlign: 'center',
   },
   subtitle: {
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: theme.colors.warning,
-    marginTop: theme.spacing.lg,
+    marginTop: 12,
   },
   devOtpText: {
     fontSize: theme.fontSize.sm,
@@ -236,7 +236,6 @@ const styles = StyleSheet.create({
   },
   form: {
     width: '100%',
-    marginVertical: theme.spacing.lg,
   },
   label: {
     fontSize: theme.fontSize.sm,
@@ -257,13 +256,13 @@ const styles = StyleSheet.create({
     letterSpacing: 8,
   },
   submitBtn: {
-    marginTop: theme.spacing.lg,
+    marginTop: 16,
   },
   resendRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: theme.spacing.md,
+    marginTop: 16,
   },
   resendPrompt: {
     fontSize: theme.fontSize.sm,
@@ -276,6 +275,8 @@ const styles = StyleSheet.create({
     color: theme.colors.primary,
   },
   changePhoneBtn: {
+    position: 'absolute',
+    bottom: 24,
     alignSelf: 'center',
     padding: theme.spacing.sm,
   },

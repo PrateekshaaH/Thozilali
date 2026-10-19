@@ -58,7 +58,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
-    justifyContent: 'space-between',
   },
   topPattern: {
     position: 'absolute',
@@ -76,19 +75,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: theme.spacing.xl,
-    marginTop: 40,
+    width: '100%',
   },
   logo: {
     width: 240,
     aspectRatio: 3.25,
-    marginBottom: theme.spacing.lg,
+    marginBottom: 24,
   },
   tagline: {
     fontSize: theme.fontSize.md,
     color: theme.colors.textSecondary,
     textAlign: 'center',
     lineHeight: 24,
-    marginBottom: theme.spacing.xl,
+    marginBottom: 32,
     paddingHorizontal: theme.spacing.md,
   },
   featuresList: {
@@ -118,8 +117,9 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   footer: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxl,
-    paddingTop: theme.spacing.md,
+    position: 'absolute',
+    bottom: 24,
+    left: theme.spacing.xl,
+    right: theme.spacing.xl,
   },
 });
