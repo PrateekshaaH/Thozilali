@@ -189,6 +189,44 @@ export const ProviderProfileScreen: React.FC<Props> = ({ navigation }) => {
             </View>
             <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
           </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('Legal', { type: 'terms' })}
+            activeOpacity={0.7}
+          >
+            <View style={styles.menuRowLeft}>
+              <View style={styles.menuIconContainer}>
+                <Ionicons name="document-text-outline" size={22} color={theme.colors.primary} />
+              </View>
+              <View>
+                <Text style={styles.menuRowTitle}>Terms of Service</Text>
+                <Text style={styles.menuRowSubtitle}>Platform terms & policies</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('Legal', { type: 'privacy' })}
+            activeOpacity={0.7}
+          >
+            <View style={styles.menuRowLeft}>
+              <View style={styles.menuIconContainer}>
+                <Ionicons name="shield-checkmark-outline" size={22} color={theme.colors.primary} />
+              </View>
+              <View>
+                <Text style={styles.menuRowTitle}>Privacy Policy</Text>
+                <Text style={styles.menuRowSubtitle}>Data protection & privacy rights</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
+          </TouchableOpacity>
         </Card>
 
         <View style={styles.appInfoCard}>
@@ -405,6 +443,11 @@ const styles = StyleSheet.create({
     fontSize: theme.fontSize.xs,
     color: theme.colors.textMuted,
     marginTop: 2,
+  },
+  menuDivider: {
+    height: 1,
+    backgroundColor: theme.colors.cardBorder,
+    marginVertical: 4,
   },
   logoutBtn: {
     marginTop: theme.spacing.xs,

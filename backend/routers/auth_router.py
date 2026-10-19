@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -30,6 +31,13 @@ def signup(payload: UserSignup, db: Session = Depends(get_db)):
             detail="Phone number is already registered",
         )
 
+    # Validate Terms of Service and Privacy Policy acceptance
+    if not payload.accepted_terms:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You must accept the Terms of Service and Privacy Policy.",
+        )
+
     # Check send rate limit (max 3 sends per 10 mins combined)
     check_otp_send_limit(payload.phone_number)
 
@@ -38,12 +46,14 @@ def signup(payload: UserSignup, db: Session = Depends(get_db)):
         "full_name": payload.full_name,
         "phone_number": payload.phone_number,
         "user_type": payload.user_type,
+        "terms_accepted_at": datetime.now(timezone.utc),
+        "terms_version": "1.0",
     }
     otp_code = generate_otp(payload.phone_number, pending_signup=pending_data)
     dev_otp = os.getenv("DEV_OTP", "true").lower() == "true"
 
     return OTPResponse(
-        message="User created successfully. OTP generated.",
+        message="Verification code sent.",
         phone_number=payload.phone_number,
         otp_code=otp_code if dev_otp else None,
     )
@@ -98,6 +108,8 @@ def verify_otp_and_login(payload: OTPVerify, db: Session = Depends(get_db)):
                 full_name=pending_signup["full_name"],
                 phone_number=pending_signup["phone_number"],
                 user_type=pending_signup["user_type"],
+                terms_accepted_at=pending_signup.get("terms_accepted_at"),
+                terms_version=pending_signup.get("terms_version"),
             )
             db.add(user)
             db.commit()

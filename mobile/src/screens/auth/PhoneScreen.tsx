@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,8 +8,10 @@ import {
   Image,
   ScrollView,
   SafeAreaView,
+  TouchableOpacity,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
 import { AuthStackParamList } from '../../navigation/types';
 import { theme } from '../../theme';
 import { Button } from '../../components/Button';
@@ -18,34 +20,53 @@ import { useToast } from '../../context/ToastContext';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Phone'>;
 
-export const PhoneScreen: React.FC<Props> = ({ navigation }) => {
-  const [phoneNumber, setPhoneNumber] = useState('');
+export const PhoneScreen: React.FC<Props> = ({ navigation, route }) => {
+  const initialParam = route.params?.phone_number || '';
+  const initialDigits = initialParam.replace(/\D/g, '').slice(-10);
+
+  const [phoneNumber, setPhoneNumber] = useState(initialDigits);
   const [loading, setLoading] = useState(false);
+  const [notFoundError, setNotFoundError] = useState(false);
   const { showError, showSuccess } = useToast();
 
+  useEffect(() => {
+    if (route.params?.phone_number) {
+      const digits = route.params.phone_number.replace(/\D/g, '').slice(-10);
+      setPhoneNumber(digits);
+      setNotFoundError(false);
+    }
+  }, [route.params?.phone_number]);
+
+  const getFullPhoneNumber = () => {
+    const digits = phoneNumber.trim().replace(/\D/g, '').slice(-10);
+    return digits ? `+91${digits}` : '';
+  };
+
   const handleContinue = async () => {
-    const trimmed = phoneNumber.trim();
-    if (!trimmed) {
-      showError('Please enter a valid phone number');
+    const digits = phoneNumber.trim().replace(/\D/g, '').slice(-10);
+    if (!digits || digits.length < 10) {
+      showError('Please enter a valid 10-digit phone number');
       return;
     }
 
+    const fullPhone = `+91${digits}`;
     setLoading(true);
+    setNotFoundError(false);
+
     try {
       const response = await api.post<{ message: string; phone_number: string; otp_code?: string }>(
         '/auth/login',
-        { phone_number: trimmed }
+        { phone_number: fullPhone }
       );
 
       showSuccess('OTP code sent successfully!');
       navigation.navigate('OTP', {
-        phone_number: trimmed,
+        phone_number: fullPhone,
         dev_otp: response.otp_code,
       });
     } catch (err: any) {
-      if (err instanceof ApiError && err.status === 404) {
-        // User not found -> navigate to signup to register
-        navigation.navigate('Signup', { phone_number: trimmed });
+      if ((err instanceof ApiError && err.status === 404) || err.status === 404) {
+        setNotFoundError(true);
       } else {
         showError(err.message || 'Failed to request OTP');
       }
@@ -53,6 +74,8 @@ export const PhoneScreen: React.FC<Props> = ({ navigation }) => {
       setLoading(false);
     }
   };
+
+  const currentFullPhone = getFullPhoneNumber();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -67,9 +90,9 @@ export const PhoneScreen: React.FC<Props> = ({ navigation }) => {
           resizeMode="contain"
           accessibilityLabel="Thozilali"
         />
-        <Text style={styles.title}>Enter Phone Number</Text>
+        <Text style={styles.title}>Welcome back</Text>
         <Text style={styles.subtitle}>
-          We will send a 6-digit verification code to confirm your number.
+          Sign in with your phone number to access your account.
         </Text>
 
         <View style={styles.form}>
@@ -82,24 +105,75 @@ export const PhoneScreen: React.FC<Props> = ({ navigation }) => {
               placeholderTextColor={theme.colors.textMuted}
               keyboardType={Platform.OS === 'web' ? 'default' : 'phone-pad'}
               value={phoneNumber}
-              onChangeText={setPhoneNumber}
+              onChangeText={val => {
+                setPhoneNumber(val);
+                if (notFoundError) setNotFoundError(false);
+              }}
               autoFocus={Platform.OS !== 'web'}
-              maxLength={15}
+              maxLength={10}
               editable={true}
             />
           </View>
 
+          {notFoundError && (
+            <View style={styles.inlineErrorBox}>
+              <View style={styles.inlineErrorRow}>
+                <Ionicons name="alert-circle-outline" size={18} color={theme.colors.error} style={{ marginRight: 6 }} />
+                <Text style={styles.inlineErrorText}>No account found for this number.</Text>
+              </View>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() =>
+                  navigation.navigate('Signup', {
+                    phone_number: currentFullPhone || undefined,
+                  })
+                }
+                style={styles.inlineActionBtn}
+              >
+                <Text style={styles.inlineActionText}>Create an account →</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
           <Button
-            title="Send Verification Code"
+            title="Sign In"
             onPress={handleContinue}
             loading={loading}
             size="lg"
             style={styles.submitBtn}
           />
+
+          <View style={styles.footerRow}>
+            <Text style={styles.footerText}>New here? </Text>
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate('Signup', {
+                  phone_number: currentFullPhone || undefined,
+                })
+              }
+              activeOpacity={0.7}
+            >
+              <Text style={styles.footerLink}>Create an account</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <Text style={styles.termsText}>
-          By continuing, you agree to our Terms of Service & Privacy Policy.
+          By continuing, you agree to our{' '}
+          <Text
+            style={styles.legalLink}
+            onPress={() => navigation.navigate('Legal', { type: 'terms' })}
+          >
+            Terms of Service
+          </Text>
+          {' & '}
+          <Text
+            style={styles.legalLink}
+            onPress={() => navigation.navigate('Legal', { type: 'privacy' })}
+          >
+            Privacy Policy
+          </Text>
+          .
         </Text>
       </ScrollView>
     </SafeAreaView>
@@ -172,13 +246,63 @@ const styles = StyleSheet.create({
     color: theme.colors.textPrimary,
     height: '100%',
   },
+  inlineErrorBox: {
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: '#FDF2F2',
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: '#F87171',
+  },
+  inlineErrorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  inlineErrorText: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.error,
+    fontWeight: '500',
+    flex: 1,
+  },
+  inlineActionBtn: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+  },
+  inlineActionText: {
+    fontSize: theme.fontSize.xs,
+    fontWeight: '700',
+    color: theme.colors.primary,
+    textDecorationLine: 'underline',
+  },
   submitBtn: {
+    marginTop: 20,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
     marginTop: 16,
   },
+  footerText: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.textSecondary,
+  },
+  footerLink: {
+    fontSize: theme.fontSize.sm,
+    fontWeight: '700',
+    color: theme.colors.primary,
+  },
   termsText: {
-    marginTop: 24,
+    marginTop: 28,
     fontSize: theme.fontSize.xs,
     color: theme.colors.textMuted,
     textAlign: 'center',
+    lineHeight: 18,
+    paddingHorizontal: 16,
+  },
+  legalLink: {
+    color: theme.colors.primary,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
 });

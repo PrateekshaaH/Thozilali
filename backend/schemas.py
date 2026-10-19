@@ -8,6 +8,7 @@ class UserSignup(BaseModel):
     full_name: str = Field(..., min_length=1, description="Full name of the user")
     phone_number: str = Field(..., description="Phone number of the user")
     user_type: str = Field(..., description="User role: customer, provider, or admin")
+    accepted_terms: Optional[bool] = Field(None, description="Terms of Service and Privacy Policy acceptance")
 
 
 class OTPRequest(BaseModel):

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,62 +8,105 @@ import {
   ScrollView,
   SafeAreaView,
   Image,
+  Platform,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthStackParamList } from '../../navigation/types';
 import { theme } from '../../theme';
 import { Button } from '../../components/Button';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useToast } from '../../context/ToastContext';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Signup'>;
 
 export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
-  const initialPhone = route.params?.phone_number || '';
+  const initialParam = route.params?.phone_number || '';
+  const initialDigits = initialParam.replace(/\D/g, '').slice(-10);
+
   const [fullName, setFullName] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState(initialPhone);
+  const [phoneNumber, setPhoneNumber] = useState(initialDigits);
   const [userRole, setUserRole] = useState<'customer' | 'provider'>('customer');
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [alreadyRegisteredError, setAlreadyRegisteredError] = useState(false);
+
   const { showError, showSuccess } = useToast();
+
+  useEffect(() => {
+    if (route.params?.phone_number) {
+      const digits = route.params.phone_number.replace(/\D/g, '').slice(-10);
+      setPhoneNumber(digits);
+      setAlreadyRegisteredError(false);
+    }
+  }, [route.params?.phone_number]);
+
+  const getFullPhoneNumber = () => {
+    const digits = phoneNumber.trim().replace(/\D/g, '').slice(-10);
+    return digits ? `+91${digits}` : '';
+  };
+
+  const isFormValid =
+    fullName.trim().length > 0 &&
+    phoneNumber.trim().replace(/\D/g, '').length === 10 &&
+    agreedToTerms;
 
   const handleSignup = async () => {
     const trimmedName = fullName.trim();
-    const trimmedPhone = phoneNumber.trim();
+    const digits = phoneNumber.trim().replace(/\D/g, '').slice(-10);
 
     if (!trimmedName) {
       showError('Please enter your full name');
       return;
     }
-    if (!trimmedPhone) {
-      showError('Please enter a valid phone number');
+    if (!digits || digits.length < 10) {
+      showError('Please enter a valid 10-digit phone number');
+      return;
+    }
+    if (!agreedToTerms) {
+      showError('You must agree to the Terms of Service & Privacy Policy');
       return;
     }
 
+    const fullPhone = `+91${digits}`;
     setLoading(true);
+    setAlreadyRegisteredError(false);
+
     try {
       const response = await api.post<{ message: string; phone_number: string; otp_code?: string }>(
         '/auth/signup',
         {
           full_name: trimmedName,
-          phone_number: trimmedPhone,
+          phone_number: fullPhone,
           user_type: userRole,
+          accepted_terms: true,
         }
       );
 
-      showSuccess('Account created! Verification code sent.');
+      showSuccess('Verification code sent.');
       navigation.navigate('OTP', {
-        phone_number: trimmedPhone,
+        phone_number: fullPhone,
         dev_otp: response.otp_code,
         full_name: trimmedName,
         user_type: userRole,
       });
     } catch (err: any) {
-      showError(err.message || 'Signup failed');
+      const msg = (err?.message || '').toLowerCase();
+      const isAlreadyRegistered =
+        err?.status === 400 &&
+        (msg.includes('already registered') || msg.includes('already exists'));
+
+      if (isAlreadyRegistered) {
+        setAlreadyRegisteredError(true);
+      } else {
+        showError(err.message || 'Signup failed');
+      }
     } finally {
       setLoading(false);
     }
   };
+
+  const currentFullPhone = getFullPhoneNumber();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -78,15 +121,16 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
           resizeMode="contain"
           accessibilityLabel="Thozilali"
         />
-        <Text style={styles.title}>Create Your Account</Text>
+        <Text style={styles.title}>Create Account</Text>
         <Text style={styles.subtitle}>
           Join Thozhilali to get services done or offer your skills.
         </Text>
 
         <View style={styles.form}>
+          {/* Full Name */}
           <Text style={styles.label}>Full Name</Text>
           <TextInput
-            style={styles.input}
+            style={styles.inputFull}
             placeholder="e.g. Ramesh Kumar"
             placeholderTextColor={theme.colors.textMuted}
             value={fullName}
@@ -94,16 +138,46 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
             autoCapitalize="words"
           />
 
+          {/* Phone Number Field */}
           <Text style={[styles.label, { marginTop: 16 }]}>Phone Number</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Phone number"
-            placeholderTextColor={theme.colors.textMuted}
-            keyboardType="phone-pad"
-            value={phoneNumber}
-            onChangeText={setPhoneNumber}
-          />
+          <View style={styles.inputWrapper}>
+            <Text style={styles.prefix}>+91</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="9876543210"
+              placeholderTextColor={theme.colors.textMuted}
+              keyboardType={Platform.OS === 'web' ? 'default' : 'phone-pad'}
+              value={phoneNumber}
+              onChangeText={val => {
+                setPhoneNumber(val);
+                if (alreadyRegisteredError) setAlreadyRegisteredError(false);
+              }}
+              maxLength={10}
+            />
+          </View>
 
+          {/* Inline Error for already registered */}
+          {alreadyRegisteredError && (
+            <View style={styles.inlineErrorBox}>
+              <View style={styles.inlineErrorRow}>
+                <Ionicons name="alert-circle-outline" size={18} color={theme.colors.error} style={{ marginRight: 6 }} />
+                <Text style={styles.inlineErrorText}>Phone number is already registered.</Text>
+              </View>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() =>
+                  navigation.navigate('Phone', {
+                    phone_number: currentFullPhone || undefined,
+                  })
+                }
+                style={styles.inlineActionBtn}
+              >
+                <Text style={styles.inlineActionText}>Sign in instead →</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Role Selection */}
           <Text style={[styles.label, { marginTop: 16 }]}>I want to use Thozhilali to:</Text>
 
           <TouchableOpacity
@@ -158,13 +232,63 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
             />
           </TouchableOpacity>
 
+          {/* Required Terms Checkbox */}
+          <View style={styles.checkboxContainer}>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => setAgreedToTerms(!agreedToTerms)}
+              style={styles.checkboxTouchable}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: agreedToTerms }}
+            >
+              <Ionicons
+                name={agreedToTerms ? 'checkbox' : 'square-outline'}
+                size={22}
+                color={agreedToTerms ? theme.colors.primary : theme.colors.textMuted}
+              />
+            </TouchableOpacity>
+            <Text style={styles.checkboxLabelText}>
+              I agree to the{' '}
+              <Text
+                style={styles.legalLink}
+                onPress={() => navigation.navigate('Legal', { type: 'terms' })}
+              >
+                Terms of Service
+              </Text>
+              {' and '}
+              <Text
+                style={styles.legalLink}
+                onPress={() => navigation.navigate('Legal', { type: 'privacy' })}
+              >
+                Privacy Policy
+              </Text>
+            </Text>
+          </View>
+
+          {/* Create Account Submit Button */}
           <Button
             title="Create Account"
             onPress={handleSignup}
             loading={loading}
+            disabled={!isFormValid}
             size="lg"
             style={styles.submitBtn}
           />
+
+          {/* Footer Link */}
+          <View style={styles.footerRow}>
+            <Text style={styles.footerText}>Already have an account? </Text>
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate('Phone', {
+                  phone_number: currentFullPhone || undefined,
+                })
+              }
+              activeOpacity={0.7}
+            >
+              <Text style={styles.footerLink}>Sign in</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -203,7 +327,7 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     textAlign: 'center',
     paddingHorizontal: theme.spacing.md,
-    marginBottom: 32,
+    marginBottom: 28,
   },
   form: {
     width: '100%',
@@ -214,7 +338,7 @@ const styles = StyleSheet.create({
     color: theme.colors.textPrimary,
     marginBottom: theme.spacing.xs,
   },
-  input: {
+  inputFull: {
     backgroundColor: theme.colors.inputBg,
     borderRadius: theme.radius.md,
     borderWidth: 1,
@@ -223,6 +347,56 @@ const styles = StyleSheet.create({
     height: 52,
     fontSize: theme.fontSize.md,
     color: theme.colors.textPrimary,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.inputBg,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    paddingHorizontal: theme.spacing.md,
+    height: 52,
+  },
+  prefix: {
+    fontSize: theme.fontSize.md,
+    fontWeight: '700',
+    color: theme.colors.primary,
+    marginRight: theme.spacing.sm,
+  },
+  input: {
+    flex: 1,
+    fontSize: theme.fontSize.md,
+    color: theme.colors.textPrimary,
+    height: '100%',
+  },
+  inlineErrorBox: {
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: '#FDF2F2',
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: '#F87171',
+  },
+  inlineErrorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  inlineErrorText: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.error,
+    fontWeight: '500',
+    flex: 1,
+  },
+  inlineActionBtn: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+  },
+  inlineActionText: {
+    fontSize: theme.fontSize.xs,
+    fontWeight: '700',
+    color: theme.colors.primary,
+    textDecorationLine: 'underline',
   },
   roleOption: {
     flexDirection: 'row',
@@ -262,7 +436,43 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     marginTop: 2,
   },
+  checkboxContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginTop: 20,
+    paddingHorizontal: 2,
+  },
+  checkboxTouchable: {
+    marginRight: 10,
+    marginTop: 1,
+  },
+  checkboxLabelText: {
+    flex: 1,
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textSecondary,
+    lineHeight: 20,
+  },
+  legalLink: {
+    color: theme.colors.primary,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
   submitBtn: {
-    marginTop: 16,
+    marginTop: 24,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 18,
+  },
+  footerText: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.textSecondary,
+  },
+  footerLink: {
+    fontSize: theme.fontSize.sm,
+    fontWeight: '700',
+    color: theme.colors.primary,
   },
 });

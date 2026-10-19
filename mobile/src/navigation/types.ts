@@ -4,9 +4,10 @@ import type { CompositeScreenProps } from '@react-navigation/native';
 
 export type AuthStackParamList = {
   Welcome: undefined;
-  Phone: undefined;
-  Signup: { phone_number: string };
+  Phone: { phone_number?: string } | undefined;
+  Signup: { phone_number?: string } | undefined;
   OTP: { phone_number: string; dev_otp?: string; full_name?: string; user_type?: string };
+  Legal: { type: 'terms' | 'privacy' };
 };
 
 export type CustomerTabParamList = {
@@ -28,6 +29,7 @@ export type CustomerStackParamList = {
   };
   BookingDetail: { booking_id: string };
   Help: undefined;
+  Legal: { type: 'terms' | 'privacy' };
 };
 
 export type ProviderTabParamList = {
@@ -41,7 +43,13 @@ export type ProviderStackParamList = {
   CreateEditProfile: { profile?: any };
   BookingDetail: { booking_id: string };
   Help: undefined;
+  Legal: { type: 'terms' | 'privacy' };
 };
+
+export type LegalScreenProps = NativeStackScreenProps<
+  AuthStackParamList & CustomerStackParamList & ProviderStackParamList,
+  'Legal'
+>;
 
 export type HelpScreenProps = NativeStackScreenProps<
   CustomerStackParamList & ProviderStackParamList,

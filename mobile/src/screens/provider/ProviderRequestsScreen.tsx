@@ -44,11 +44,21 @@ interface BookingResponse {
 
 export const ProviderRequestsScreen: React.FC<Props> = ({ navigation }) => {
   const [requests, setRequests] = useState<BookingResponse[]>([]);
+  const [profiles, setProfiles] = useState<any[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   const { showSuccess, showError } = useToast();
+
+  const fetchProfiles = useCallback(async () => {
+    try {
+      const data = await api.get<any[]>('/providers/me/profiles');
+      setProfiles(data || []);
+    } catch (err: any) {
+      setProfiles([]);
+    }
+  }, []);
 
   const fetchRequests = useCallback(async () => {
     try {
@@ -67,11 +77,20 @@ export const ProviderRequestsScreen: React.FC<Props> = ({ navigation }) => {
 
   useEffect(() => {
     fetchRequests();
-  }, [fetchRequests]);
+    fetchProfiles();
+  }, [fetchRequests, fetchProfiles]);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      fetchRequests();
+      fetchProfiles();
+    });
+    return unsubscribe;
+  }, [navigation, fetchRequests, fetchProfiles]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchRequests();
+    await Promise.all([fetchRequests(), fetchProfiles()]);
     setRefreshing(false);
   };
 
@@ -92,12 +111,39 @@ export const ProviderRequestsScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
+  const hasNoProfiles = !loading && profiles !== null && profiles.length === 0;
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>New Booking Requests</Text>
         <Text style={styles.headerSubtitle}>Respond to incoming service requests from clients</Text>
       </View>
+
+      {/* Onboarding Banner for Providers without a Profile */}
+      {hasNoProfiles && (
+        <View style={styles.bannerContainer}>
+          <Card style={styles.onboardingBanner}>
+            <View style={styles.onboardingHeaderRow}>
+              <View style={styles.onboardingIconCircle}>
+                <Ionicons name="construct-outline" size={20} color={theme.colors.primary} />
+              </View>
+              <View style={styles.onboardingTextWrapper}>
+                <Text style={styles.onboardingTitle}>Complete your service profile</Text>
+                <Text style={styles.onboardingSubtitle}>
+                  Complete your service profile to start receiving requests.
+                </Text>
+              </View>
+            </View>
+            <Button
+              title="Create Profile"
+              size="sm"
+              onPress={() => navigation.navigate('CreateEditProfile', {})}
+              style={styles.onboardingBtn}
+            />
+          </Card>
+        </View>
+      )}
 
       {loading ? (
         <View style={{ padding: theme.spacing.md }}>
@@ -108,7 +154,13 @@ export const ProviderRequestsScreen: React.FC<Props> = ({ navigation }) => {
         <EmptyState
           icon="notifications-outline"
           title="No pending requests"
-          description="You will see client booking requests here when clients request your services."
+          description={
+            hasNoProfiles
+              ? "Complete your service profile to start receiving booking requests from clients."
+              : "You will see client booking requests here when clients request your services."
+          }
+          actionTitle={hasNoProfiles ? "Create Profile" : undefined}
+          onAction={hasNoProfiles ? () => navigation.navigate('CreateEditProfile', {}) : undefined}
         />
       ) : (
         <FlatList
@@ -341,5 +393,49 @@ const styles = StyleSheet.create({
   },
   btn: {
     paddingHorizontal: 20,
+  },
+  bannerContainer: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.md,
+  },
+  onboardingBanner: {
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.md,
+    borderWidth: 1.5,
+    borderColor: theme.colors.primary,
+    ...theme.shadows.sm,
+  },
+  onboardingHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  onboardingIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.primaryMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  onboardingTextWrapper: {
+    flex: 1,
+  },
+  onboardingTitle: {
+    fontFamily: theme.fonts.headingSemiBold,
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.primary,
+    marginBottom: 2,
+  },
+  onboardingSubtitle: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textSecondary,
+    lineHeight: 18,
+  },
+  onboardingBtn: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 16,
   },
 });

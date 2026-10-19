@@ -34,6 +34,8 @@ class User(Base):
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    terms_accepted_at = Column(DateTime(timezone=True), nullable=True)
+    terms_version = Column(String(20), nullable=True)
 
     # Relationships
     profiles = relationship("Profile", back_populates="user", cascade="all, delete-orphan")

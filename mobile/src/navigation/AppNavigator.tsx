@@ -46,6 +46,7 @@ import { CreateEditProfileScreen } from '../screens/provider/CreateEditProfileSc
 // Common Screens
 import { BookingDetailScreen } from '../screens/common/BookingDetailScreen';
 import { HelpScreen } from '../screens/common/HelpScreen';
+import { LegalScreen } from '../screens/common/LegalScreen';
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const CustomerTab = createBottomTabNavigator<CustomerTabParamList>();
@@ -118,6 +119,7 @@ const CustomerNavigator = () => (
     <CustomerStack.Screen name="BookingForm" component={BookingFormScreen} />
     <CustomerStack.Screen name="BookingDetail" component={BookingDetailScreen} />
     <CustomerStack.Screen name="Help" component={HelpScreen} />
+    <CustomerStack.Screen name="Legal" component={LegalScreen} />
   </CustomerStack.Navigator>
 );
 
@@ -184,6 +186,7 @@ const ProviderNavigator = () => (
     <ProviderStack.Screen name="CreateEditProfile" component={CreateEditProfileScreen} />
     <ProviderStack.Screen name="BookingDetail" component={BookingDetailScreen} />
     <ProviderStack.Screen name="Help" component={HelpScreen} />
+    <ProviderStack.Screen name="Legal" component={LegalScreen} />
   </ProviderStack.Navigator>
 );
 
@@ -194,6 +197,7 @@ const AuthNavigator = () => (
     <AuthStack.Screen name="Phone" component={PhoneScreen} />
     <AuthStack.Screen name="Signup" component={SignupScreen} />
     <AuthStack.Screen name="OTP" component={OTPScreen} />
+    <AuthStack.Screen name="Legal" component={LegalScreen} />
   </AuthStack.Navigator>
 );
 

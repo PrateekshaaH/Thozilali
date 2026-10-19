@@ -47,10 +47,18 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
           </View>
 
           <Button
-            title="Get Started"
+            title="Sign In"
+            variant="primary"
             onPress={() => navigation.navigate('Phone')}
             size="lg"
-            style={styles.getStartedBtn}
+            style={styles.signInBtn}
+          />
+          <Button
+            title="Create Account"
+            variant="outline"
+            onPress={() => navigation.navigate('Signup')}
+            size="lg"
+            style={styles.createAccountBtn}
           />
         </View>
       </ScrollView>
@@ -111,7 +119,10 @@ const styles = StyleSheet.create({
     color: theme.colors.textPrimary,
     fontWeight: '500',
   },
-  getStartedBtn: {
-    marginTop: 20,
+  signInBtn: {
+    marginTop: 24,
+  },
+  createAccountBtn: {
+    marginTop: 12,
   },
 });
