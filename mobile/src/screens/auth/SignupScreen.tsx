@@ -5,9 +5,8 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
+  SafeAreaView,
   Image,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -67,23 +66,22 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <Image
-            source={require('../../../assets/brand/png/thozilali-logo-burgundy.png')}
-            style={styles.logo}
-            resizeMode="contain"
-            accessibilityLabel="Thozilali"
-          />
-          <Text style={styles.title}>Create Your Account</Text>
-          <Text style={styles.subtitle}>
-            Join Thozhilali to get services done or offer your skills.
-          </Text>
-        </View>
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Image
+          source={require('../../../assets/brand/png/thozilali-logo-burgundy.png')}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityLabel="Thozilali"
+        />
+        <Text style={styles.title}>Create Your Account</Text>
+        <Text style={styles.subtitle}>
+          Join Thozhilali to get services done or offer your skills.
+        </Text>
 
         <View style={styles.form}>
           <Text style={styles.label}>Full Name</Text>
@@ -96,7 +94,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
             autoCapitalize="words"
           />
 
-          <Text style={[styles.label, { marginTop: theme.spacing.md }]}>Phone Number</Text>
+          <Text style={[styles.label, { marginTop: 16 }]}>Phone Number</Text>
           <TextInput
             style={styles.input}
             placeholder="Phone number"
@@ -169,7 +167,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
           />
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
@@ -182,19 +180,15 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: theme.spacing.xl,
-    paddingTop: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxl,
-  },
-  header: {
-    alignItems: 'center',
-    width: '100%',
-    marginBottom: 32,
+    paddingHorizontal: 24,
+    paddingVertical: 24,
   },
   logo: {
     width: 180,
+    height: 55,
     aspectRatio: 3.25,
     marginBottom: 24,
+    alignSelf: 'center',
   },
   title: {
     fontFamily: theme.fonts.heading,
@@ -209,6 +203,7 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     textAlign: 'center',
     paddingHorizontal: theme.spacing.md,
+    marginBottom: 32,
   },
   form: {
     width: '100%',

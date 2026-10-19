@@ -5,8 +5,9 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  KeyboardAvoidingView,
   Platform,
+  ScrollView,
+  SafeAreaView,
   Image,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -90,38 +91,36 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      enabled={Platform.OS !== 'web'}
-    >
-      <View style={styles.inner}>
-        <View style={styles.header}>
-          <Image
-            source={require('../../../assets/brand/png/thozilali-logo-burgundy.png')}
-            style={styles.logo}
-            resizeMode="contain"
-            accessibilityLabel="Thozilali"
-          />
-          <Text style={styles.title}>Verify OTP</Text>
-          <Text style={styles.subtitle}>
-            Enter the 6-digit code sent to <Text style={styles.phoneHighlight}>+91 {phone_number}</Text>
-          </Text>
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Image
+          source={require('../../../assets/brand/png/thozilali-logo-burgundy.png')}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityLabel="Thozilali"
+        />
+        <Text style={styles.title}>Verify OTP</Text>
+        <Text style={styles.subtitle}>
+          Enter the 6-digit code sent to <Text style={styles.phoneHighlight}>+91 {phone_number}</Text>
+        </Text>
 
-          {currentDevOtp ? (
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => setOtpCode(currentDevOtp)}
-              style={styles.devOtpBanner}
-            >
-              <Ionicons name="key-outline" size={20} color={theme.colors.primary} />
-              <Text style={styles.devOtpText}>
-                Your OTP: <Text style={styles.devOtpCode}>{currentDevOtp}</Text>
-              </Text>
-              <Text style={styles.autofillBadge}>Autofilled</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
+        {currentDevOtp ? (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setOtpCode(currentDevOtp)}
+            style={styles.devOtpBanner}
+          >
+            <Ionicons name="key-outline" size={20} color={theme.colors.primary} />
+            <Text style={styles.devOtpText}>
+              Your OTP: <Text style={styles.devOtpCode}>{currentDevOtp}</Text>
+            </Text>
+            <Text style={styles.autofillBadge}>Autofilled</Text>
+          </TouchableOpacity>
+        ) : null}
 
         <View style={styles.form}>
           <Text style={styles.label}>6-Digit Code</Text>
@@ -156,8 +155,8 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.changePhoneBtn}>
           <Text style={styles.changePhoneText}>← Change Phone Number</Text>
         </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -166,21 +165,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  inner: {
-    flex: 1,
-    paddingHorizontal: theme.spacing.xl,
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  header: {
-    alignItems: 'center',
-    width: '100%',
-    marginBottom: 32,
+    paddingHorizontal: 24,
+    paddingVertical: 24,
   },
   logo: {
     width: 180,
+    height: 55,
     aspectRatio: 3.25,
     marginBottom: 24,
+    alignSelf: 'center',
   },
   title: {
     fontFamily: theme.fonts.heading,
@@ -196,6 +193,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: theme.spacing.md,
     lineHeight: 20,
+    marginBottom: 32,
   },
   phoneHighlight: {
     fontWeight: '700',
@@ -210,7 +208,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: theme.colors.warning,
-    marginTop: 12,
+    marginBottom: 20,
   },
   devOtpText: {
     fontSize: theme.fontSize.sm,
@@ -275,8 +273,7 @@ const styles = StyleSheet.create({
     color: theme.colors.primary,
   },
   changePhoneBtn: {
-    position: 'absolute',
-    bottom: 24,
+    marginTop: 24,
     alignSelf: 'center',
     padding: theme.spacing.sm,
   },

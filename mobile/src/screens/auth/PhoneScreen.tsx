@@ -4,11 +4,10 @@ import {
   Text,
   StyleSheet,
   TextInput,
-  KeyboardAvoidingView,
   Platform,
-  TouchableWithoutFeedback,
-  Keyboard,
   Image,
+  ScrollView,
+  SafeAreaView,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/types';
@@ -55,9 +54,13 @@ export const PhoneScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  const content = (
-    <View style={styles.inner}>
-      <View style={styles.header}>
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <Image
           source={require('../../../assets/brand/png/thozilali-logo-burgundy.png')}
           style={styles.logo}
@@ -68,56 +71,38 @@ export const PhoneScreen: React.FC<Props> = ({ navigation }) => {
         <Text style={styles.subtitle}>
           We will send a 6-digit verification code to confirm your number.
         </Text>
-      </View>
 
-      <View style={styles.form}>
-        <Text style={styles.label}>Phone Number</Text>
-        <View style={styles.inputWrapper}>
-          <Text style={styles.prefix}>+91</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="9876543210"
-            placeholderTextColor={theme.colors.textMuted}
-            keyboardType={Platform.OS === 'web' ? 'default' : 'phone-pad'}
-            value={phoneNumber}
-            onChangeText={setPhoneNumber}
-            autoFocus={Platform.OS !== 'web'}
-            maxLength={15}
-            editable={true}
+        <View style={styles.form}>
+          <Text style={styles.label}>Phone Number</Text>
+          <View style={styles.inputWrapper}>
+            <Text style={styles.prefix}>+91</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="9876543210"
+              placeholderTextColor={theme.colors.textMuted}
+              keyboardType={Platform.OS === 'web' ? 'default' : 'phone-pad'}
+              value={phoneNumber}
+              onChangeText={setPhoneNumber}
+              autoFocus={Platform.OS !== 'web'}
+              maxLength={15}
+              editable={true}
+            />
+          </View>
+
+          <Button
+            title="Send Verification Code"
+            onPress={handleContinue}
+            loading={loading}
+            size="lg"
+            style={styles.submitBtn}
           />
         </View>
 
-        <Button
-          title="Send Verification Code"
-          onPress={handleContinue}
-          loading={loading}
-          size="lg"
-          style={styles.submitBtn}
-        />
-      </View>
-
-      <View style={styles.footer}>
         <Text style={styles.termsText}>
           By continuing, you agree to our Terms of Service & Privacy Policy.
         </Text>
-      </View>
-    </View>
-  );
-
-  return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      enabled={Platform.OS !== 'web'}
-    >
-      {Platform.OS === 'web' ? (
-        content
-      ) : (
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          {content}
-        </TouchableWithoutFeedback>
-      )}
-    </KeyboardAvoidingView>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -126,21 +111,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  inner: {
-    flex: 1,
-    paddingHorizontal: theme.spacing.xl,
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  header: {
-    alignItems: 'center',
-    width: '100%',
-    marginBottom: 32,
+    paddingHorizontal: 24,
+    paddingVertical: 24,
   },
   logo: {
     width: 180,
+    height: 55,
     aspectRatio: 3.25,
     marginBottom: 24,
+    alignSelf: 'center',
   },
   title: {
     fontFamily: theme.fonts.heading,
@@ -156,6 +139,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: theme.spacing.md,
     lineHeight: 20,
+    marginBottom: 32,
   },
   form: {
     width: '100%',
@@ -191,14 +175,8 @@ const styles = StyleSheet.create({
   submitBtn: {
     marginTop: 16,
   },
-  footer: {
-    position: 'absolute',
-    bottom: 24,
-    left: theme.spacing.xl,
-    right: theme.spacing.xl,
-    alignItems: 'center',
-  },
   termsText: {
+    marginTop: 24,
     fontSize: theme.fontSize.xs,
     color: theme.colors.textMuted,
     textAlign: 'center',

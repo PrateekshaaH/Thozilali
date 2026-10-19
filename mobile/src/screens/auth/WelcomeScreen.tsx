@@ -1,5 +1,12 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, Dimensions } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  ScrollView,
+  SafeAreaView,
+} from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/types';
 import { theme } from '../../theme';
@@ -7,16 +14,14 @@ import { Button } from '../../components/Button';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
 
-const { width } = Dimensions.get('window');
-
 export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
   return (
-    <View style={styles.container}>
-      <View style={styles.topPattern}>
-        <View style={styles.circleBg} />
-      </View>
-
-      <View style={styles.content}>
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <Image
           source={require('../../../assets/brand/png/thozilali-logo-burgundy.png')}
           style={styles.logo}
@@ -27,7 +32,7 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
           Connecting trusted local service professionals with homeowners & businesses.
         </Text>
 
-        <View style={styles.featuresList}>
+        <View style={styles.card}>
           <View style={styles.featureItem}>
             <View style={styles.bullet} />
             <Text style={styles.featureText}>Verified local skilled workers</Text>
@@ -40,17 +45,16 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.bullet} />
             <Text style={styles.featureText}>Rated & reviewed by community</Text>
           </View>
-        </View>
-      </View>
 
-      <View style={styles.footer}>
-        <Button
-          title="Get Started"
-          onPress={() => navigation.navigate('Phone')}
-          size="lg"
-        />
-      </View>
-    </View>
+          <Button
+            title="Get Started"
+            onPress={() => navigation.navigate('Phone')}
+            size="lg"
+            style={styles.getStartedBtn}
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -59,39 +63,30 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  topPattern: {
-    position: 'absolute',
-    top: -width * 0.4,
-    alignSelf: 'center',
-  },
-  circleBg: {
-    width: width * 1.4,
-    height: width * 1.4,
-    borderRadius: width * 0.7,
-    backgroundColor: theme.colors.primaryMuted,
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: theme.spacing.xl,
-    width: '100%',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 24,
   },
   logo: {
     width: 240,
+    height: 74,
     aspectRatio: 3.25,
-    marginBottom: 24,
+    alignSelf: 'center',
   },
   tagline: {
+    marginTop: 16,
+    marginBottom: 32,
     fontSize: theme.fontSize.md,
     color: theme.colors.textSecondary,
     textAlign: 'center',
     lineHeight: 24,
-    marginBottom: 32,
     paddingHorizontal: theme.spacing.md,
   },
-  featuresList: {
-    alignSelf: 'stretch',
+  card: {
+    width: '100%',
     backgroundColor: theme.colors.card,
     borderRadius: theme.radius.lg,
     padding: theme.spacing.lg,
@@ -116,10 +111,7 @@ const styles = StyleSheet.create({
     color: theme.colors.textPrimary,
     fontWeight: '500',
   },
-  footer: {
-    position: 'absolute',
-    bottom: 24,
-    left: theme.spacing.xl,
-    right: theme.spacing.xl,
+  getStartedBtn: {
+    marginTop: 20,
   },
 });
