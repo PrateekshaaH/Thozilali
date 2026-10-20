@@ -12,6 +12,7 @@ ecdsa==0.19.2
 fastapi==0.141.1
 GeoAlchemy2==0.20.0
 h11==0.16.0
+httpx==0.28.1
 idna==3.20
 Mako==1.4.3
 MarkupSafe==3.0.3

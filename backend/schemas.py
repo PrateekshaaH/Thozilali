@@ -341,3 +341,43 @@ class AdminTicketUpdate(BaseModel):
     admin_reply: Optional[str] = Field(None, max_length=2000, description="Admin reply to ticket")
     status: Optional[str] = Field(None, description="Status: 'open' or 'resolved'")
 
+
+# Call Schemas
+class CallStartRequest(BaseModel):
+    booking_id: UUID
+
+
+class CallStartResponse(BaseModel):
+    call_id: UUID
+    status: str
+    message: str
+
+
+class CallConfigResponse(BaseModel):
+    enabled: bool
+
+
+class CallLogItem(BaseModel):
+    id: UUID
+    booking_id: UUID
+    caller_id: UUID
+    caller_name: Optional[str] = None
+    caller_phone: Optional[str] = None
+    receiver_id: UUID
+    receiver_name: Optional[str] = None
+    receiver_phone: Optional[str] = None
+    twilio_call_sid: Optional[str] = None
+    status: str
+    duration_seconds: Optional[int] = None
+    created_at: datetime
+    ended_at: Optional[datetime] = None
+
+
+class CallLogListResponse(BaseModel):
+    items: List[CallLogItem]
+    total: int
+    page: int
+    limit: int
+    pages: int
+
+

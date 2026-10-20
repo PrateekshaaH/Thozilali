@@ -221,3 +221,36 @@ class SupportTicket(Base):
 
     # Relationships
     user = relationship("User", back_populates="support_tickets")
+
+
+class CallLog(Base):
+    __tablename__ = "call_logs"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    booking_id = Column(
+        UUID(as_uuid=True), ForeignKey("bookings.booking_id", ondelete="CASCADE"), nullable=False
+    )
+    caller_user_id = Column(
+        UUID(as_uuid=True), ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False
+    )
+    receiver_user_id = Column(
+        UUID(as_uuid=True), ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False
+    )
+    twilio_call_sid = Column(String(64), nullable=True)
+    status = Column(String(32), nullable=False, default="initiated")
+    duration_seconds = Column(Integer, nullable=True)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    ended_at = Column(DateTime(timezone=True), nullable=True)
+
+    # Relationships
+    booking = relationship("Booking", backref="call_logs")
+    caller = relationship("User", foreign_keys=[caller_user_id], backref="calls_made")
+    receiver = relationship("User", foreign_keys=[receiver_user_id], backref="calls_received")
+

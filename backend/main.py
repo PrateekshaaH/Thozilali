@@ -7,6 +7,7 @@ from routers.category_router import router as category_router
 from routers.review_router import router as review_router
 from routers.provider_router import router as provider_router
 from routers.support_router import router as support_router
+from routers.call_router import router as call_router
 from auth import get_current_user
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -42,6 +43,7 @@ app.include_router(category_router)
 app.include_router(review_router)
 app.include_router(provider_router)
 app.include_router(support_router)
+app.include_router(call_router)
 
 
 @app.get("/")
