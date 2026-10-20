@@ -23,6 +23,8 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'OTP'>;
 
 export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
   const { phone_number, dev_otp, full_name, delivery, masked_email } = route.params;
+  // Canonical bare 10-digit — must match what signup/login stored for OTP lookup
+  const canonicalPhone = phone_number.replace(/\D/g, '').slice(-10);
   const [currentDelivery, setCurrentDelivery] = useState<string | undefined>(delivery);
   const [currentMaskedEmail, setCurrentMaskedEmail] = useState<string | undefined>(masked_email);
   const [otpCode, setOtpCode] = useState((delivery !== 'email' && dev_otp) ? dev_otp : '');
@@ -66,7 +68,7 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
         user_id: string;
         user_type: string;
       }>('/auth/verify-otp', {
-        phone_number,
+        phone_number: canonicalPhone,
         otp_code: trimmedOtp,
       });
 
@@ -75,7 +77,7 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
         response.access_token,
         response.user_id,
         response.user_type,
-        phone_number,
+        canonicalPhone,
         full_name
       );
     } catch (err: any) {
@@ -95,17 +97,13 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
     if (countdown > 0 || resending) return;
     setResending(true);
     try {
-      const formattedPhone = phone_number.startsWith('+91')
-        ? phone_number
-        : `+91${phone_number.replace(/\D/g, '').slice(-10)}`;
-
       const res = await api.post<{
         message: string;
         phone_number: string;
         otp_code?: string;
         delivery?: string;
         masked_email?: string;
-      }>('/auth/login', { phone_number: formattedPhone });
+      }>('/auth/login', { phone_number: canonicalPhone });
 
       if (res.delivery) setCurrentDelivery(res.delivery);
       if (res.masked_email) setCurrentMaskedEmail(res.masked_email);
@@ -158,7 +156,7 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
           </Text>
         ) : (
           <Text style={styles.subtitle}>
-            Enter the 6-digit code sent to <Text style={styles.phoneHighlight}>+91 {phone_number}</Text>
+            Enter the 6-digit code sent to <Text style={styles.phoneHighlight}>+91 {canonicalPhone}</Text>
           </Text>
         )}
 

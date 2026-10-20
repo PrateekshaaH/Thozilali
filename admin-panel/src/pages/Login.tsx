@@ -26,13 +26,29 @@ export const Login: React.FC = () => {
     return () => clearInterval(timer);
   }, [countdown]);
 
+  /** Bare 10-digit Indian number — backend accepts +91 too, but we send canonical. */
+  const toCanonicalPhone = (raw: string): string => {
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+    if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+    return digits.slice(-10);
+  };
+
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
 
+    const canonical = toCanonicalPhone(phoneNumber.trim());
+    if (canonical.length !== 10) {
+      setError('Please enter a valid 10-digit phone number.');
+      setLoading(false);
+      return;
+    }
+    setPhoneNumber(canonical);
+
     try {
-      const data = await login(phoneNumber.trim());
+      const data = await login(canonical);
       setDelivery(data.delivery || 'dev');
       setMaskedEmail(data.masked_email || null);
       if (data.delivery !== 'email' && data.otp_code) {
@@ -64,8 +80,10 @@ export const Login: React.FC = () => {
     setError(null);
     setResending(true);
 
+    const canonical = toCanonicalPhone(phoneNumber.trim());
+
     try {
-      const data = await login(phoneNumber.trim());
+      const data = await login(canonical);
       setDelivery(data.delivery || 'dev');
       setMaskedEmail(data.masked_email || null);
       if (data.delivery !== 'email' && data.otp_code) {
@@ -95,8 +113,10 @@ export const Login: React.FC = () => {
     setError(null);
     setLoading(true);
 
+    const canonical = toCanonicalPhone(phoneNumber.trim());
+
     try {
-      await verifyOtp(phoneNumber.trim(), otpCode.trim());
+      await verifyOtp(canonical, otpCode.trim());
       navigate('/dashboard');
     } catch (err: any) {
       if (err.response?.status === 503) {

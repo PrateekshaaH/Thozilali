@@ -2,7 +2,7 @@ import uuid
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, aliased
-from sqlalchemy import func
+from sqlalchemy import func, or_
 
 from database import get_db
 from models import User, Booking, Profile, Category, Review
@@ -16,7 +16,7 @@ from schemas import (
     AdminProviderListResponse,
     ProfileResponse,
 )
-from auth import require_admin
+from auth import require_admin, normalize_phone
 
 router = APIRouter(prefix="/admin", tags=["Admin Management"])
 
@@ -41,10 +41,21 @@ def get_all_users(
         query = query.filter(User.user_type == user_type.lower())
 
     if search and search.strip():
-        term = f"%{search.strip()}%"
-        query = query.filter(
-            (User.full_name.ilike(term)) | (User.phone_number.ilike(term)) | (User.email.ilike(term))
-        )
+        raw = search.strip()
+        term = f"%{raw}%"
+        conditions = [
+            User.full_name.ilike(term),
+            User.phone_number.ilike(term),
+            User.email.ilike(term),
+        ]
+        # If search looks like a phone, also match canonical bare / +91 stored forms
+        try:
+            canonical = normalize_phone(raw)
+            conditions.append(User.phone_number == canonical)
+            conditions.append(User.phone_number == f"+91{canonical}")
+        except HTTPException:
+            pass
+        query = query.filter(or_(*conditions))
 
     total = query.count()
     users = query.order_by(User.created_at.desc()).offset(skip).limit(limit).all()

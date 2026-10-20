@@ -24,21 +24,28 @@ def normalize_phone_e164(phone: str, default_country_code: str = "+91") -> str:
     """
     Normalise phone number to E.164 format.
     Default country: India (+91).
-    Handles 10-digit local numbers, numbers with leading 0, or already formatted numbers.
+    Indian numbers are reduced to the canonical bare 10-digit form, then prefixed with +91.
+    Already-formatted non-Indian E.164 numbers are preserved.
     """
     if not phone:
         return ""
     cleaned = phone.strip()
     digits = re.sub(r"\D", "", cleaned)
+    cc_digits = default_country_code.lstrip("+")
 
-    if cleaned.startswith("+"):
+    # Non-default country E.164 — preserve as-is
+    if cleaned.startswith("+") and not digits.startswith(cc_digits):
         return f"+{digits}"
+
+    # Reduce Indian input to canonical 10-digit, then build E.164
+    if len(digits) == 12 and digits.startswith(cc_digits):
+        digits = digits[len(cc_digits):]
+    elif len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+
     if len(digits) == 10:
         return f"{default_country_code}{digits}"
-    if len(digits) == 11 and digits.startswith("0"):
-        return f"{default_country_code}{digits[1:]}"
-    if len(digits) == 12 and digits.startswith("91"):
-        return f"+{digits}"
+
     return f"+{digits}"
 
 

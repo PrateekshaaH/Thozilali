@@ -43,9 +43,9 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   }, [route.params?.phone_number]);
 
-  const getFullPhoneNumber = () => {
+  const getCanonicalPhone = () => {
     const digits = phoneNumber.trim().replace(/\D/g, '').slice(-10);
-    return digits ? `+91${digits}` : '';
+    return digits.length === 10 ? digits : '';
   };
 
   const isEmailValid = (val: string) => {
@@ -81,7 +81,6 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
       return;
     }
 
-    const fullPhone = `+91${digits}`;
     setLoading(true);
     setAlreadyRegisteredError(false);
     setEmailAlreadyRegistered(false);
@@ -98,7 +97,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
         {
           full_name: trimmedName,
           email: trimmedEmail,
-          phone_number: fullPhone,
+          phone_number: digits,
           user_type: userRole,
           accepted_terms: true,
         }
@@ -106,7 +105,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
 
       showSuccess('Verification code sent.');
       navigation.navigate('OTP', {
-        phone_number: fullPhone,
+        phone_number: digits,
         dev_otp: response.otp_code,
         delivery: response.delivery,
         masked_email: response.masked_email,
@@ -135,7 +134,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  const currentFullPhone = getFullPhoneNumber();
+  const currentCanonicalPhone = getCanonicalPhone();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -194,7 +193,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
                 activeOpacity={0.7}
                 onPress={() =>
                   navigation.navigate('Phone', {
-                    phone_number: currentFullPhone || undefined,
+                    phone_number: currentCanonicalPhone || undefined,
                   })
                 }
                 style={styles.inlineActionBtn}
@@ -233,7 +232,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
                 activeOpacity={0.7}
                 onPress={() =>
                   navigation.navigate('Phone', {
-                    phone_number: currentFullPhone || undefined,
+                    phone_number: currentCanonicalPhone || undefined,
                   })
                 }
                 style={styles.inlineActionBtn}
@@ -347,7 +346,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
             <TouchableOpacity
               onPress={() =>
                 navigation.navigate('Phone', {
-                  phone_number: currentFullPhone || undefined,
+                  phone_number: currentCanonicalPhone || undefined,
                 })
               }
               activeOpacity={0.7}
