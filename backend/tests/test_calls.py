@@ -472,6 +472,58 @@ class TestCallRouterEndpoints(unittest.TestCase):
         finally:
             app.dependency_overrides.pop(get_db, None)
 
+    def test_admin_calls_with_filters_and_pagination(self):
+        admin_token = create_access_token({"user_id": str(uuid4()), "user_type": "admin"})
+        mock_log = MagicMock()
+        mock_log.id = uuid4()
+        mock_log.booking_id = uuid4()
+        mock_log.caller_user_id = self.client_user_id
+        mock_log.receiver_user_id = self.provider_user_id
+        mock_log.twilio_call_sid = "CA111"
+        mock_log.status = "completed"
+        mock_log.duration_seconds = 60
+        mock_log.created_at = datetime.now(timezone.utc)
+        mock_log.ended_at = datetime.now(timezone.utc)
+
+        mock_user = MagicMock()
+        mock_user.full_name = "Test Person"
+        mock_user.phone_number = "+919876543210"
+
+        mock_query = MagicMock()
+        mock_query.filter.return_value = mock_query
+        mock_query.count.return_value = 1
+        mock_query.order_by.return_value.offset.return_value.limit.return_value.all.return_value = [mock_log]
+
+        def query_side_effect(model):
+            if model == CallLog:
+                return mock_query
+            elif model == User:
+                uq = MagicMock()
+                uq.filter.return_value.first.return_value = mock_user
+                return uq
+            return MagicMock()
+
+        mock_db = MagicMock()
+        mock_db.query.side_effect = query_side_effect
+
+        app.dependency_overrides[get_db] = lambda: mock_db
+        try:
+            resp = self.client.get(
+                "/admin/calls?status=completed&page=1&limit=10&start_date=2026-01-01T00:00:00Z&end_date=2026-12-31T23:59:59Z",
+                headers={"Authorization": f"Bearer {admin_token}"},
+            )
+            self.assertEqual(resp.status_code, 200)
+            data = resp.json()
+            self.assertEqual(data["total"], 1)
+            self.assertEqual(len(data["items"]), 1)
+            item = data["items"][0]
+            self.assertEqual(item["status"], "completed")
+            self.assertEqual(item["duration_seconds"], 60)
+            self.assertTrue(item["caller_phone"].startswith("+919"))
+            self.assertNotIn("8765432", item["caller_phone"])
+        finally:
+            app.dependency_overrides.pop(get_db, None)
+
 
 if __name__ == "__main__":
     unittest.main()

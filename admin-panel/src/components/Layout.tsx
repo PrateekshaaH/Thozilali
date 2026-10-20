@@ -19,6 +19,7 @@ export const Layout: React.FC = () => {
     { label: 'Bookings', path: '/bookings' },
     { label: 'Categories', path: '/categories' },
     { label: 'Support', path: '/support' },
+    { label: 'Call Logs', path: '/calls' },
   ];
 
   return (

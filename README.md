@@ -56,3 +56,68 @@ The script will report:
 - Target endpoint or host
 - HTTP response status code (for Brevo)
 - Masked recipient status (without exposing secrets or full email addresses)
+
+---
+
+## Masked In-App Calls (Twilio Bridge)
+
+Thozilali features privacy-preserving in-app calling between customers and service providers on active bookings (`accepted` or `in_progress`). Neither party's real phone number is ever exposed to the client or to the other party.
+
+### How the Call Bridge Works
+
+1. **Initiation**: The customer or provider taps "Call" on their mobile Booking Detail screen. The mobile app posts to `POST /calls/start` with the `booking_id`.
+2. **Authorization & Privacy**: The backend verifies that the caller is a party to an active booking, checks the 5-calls/hour rate limit, creates an audit record in `call_logs`, and calls the Twilio REST API (`POST https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Calls.json`).
+3. **First Leg (Ring Caller)**: Twilio rings the *caller's* phone first from your official Twilio phone number (`TWILIO_PHONE_NUMBER`).
+4. **Bridge Leg (TwiML Bridge)**: When the caller answers, Twilio requests TwiML instructions from `POST /calls/twiml/{call_id}`. The backend validates the `X-Twilio-Signature` and returns TwiML with a `<Say>` prompt followed by `<Dial callerId="TWILIO_PHONE_NUMBER"><Number>+91...</Number></Dial>` dialing the receiver.
+5. **Caller ID Preservation**: Both parties see only the platform's Twilio number on their caller ID screens.
+6. **Status Callback**: When the call finishes, Twilio posts duration and status to `POST /calls/status`, updating the `call_logs` table.
+
+### Environment Variables
+
+Configure the following variables in your `backend/.env` (and Render dashboard):
+
+| Variable | Description | Example / Notes |
+| :--- | :--- | :--- |
+| `CALLS_ENABLED` | Feature flag to enable/disable calling across platform. When `false`, calling is safely disabled with 503 and hidden from UI. | `true` or `false` (default `false`) |
+| `TWILIO_ACCOUNT_SID` | Your Twilio Account SID. | `ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` |
+| `TWILIO_AUTH_TOKEN` | Your Twilio Auth Token (used for API basic auth and webhook signature validation). | Secret auth token |
+| `TWILIO_PHONE_NUMBER` | Your Twilio voice-capable phone number in E.164 format. | `+1xxxxxxxxxx` or `+91xxxxxxxxxx` |
+| `PUBLIC_BACKEND_URL` | Publicly accessible URL of the backend used by Twilio for TwiML and status webhooks. | `https://thozilali.onrender.com` |
+
+### Twilio Trial Account Requirements & Gotchas
+
+> [!WARNING]
+> If you are using a **Twilio Trial Account**, calls will fail unless these two requirements are met:
+> 1. **Verified Phone Numbers Only**: Twilio trial accounts can only place calls to numbers verified in your Twilio Console or via the Thozilali Admin **"Call numbers"** page (`/admin/twilio-numbers`). Unverified numbers receive a clear friendly error: *"This number isn't verified for calling yet. Please contact support."*
+> 2. **India Voice Geo-Permissions**: Twilio blocks outbound calls to Indian phone numbers (`+91`) by default on new accounts. You **must enable India** in the Twilio Console:
+>    - Go to: **Twilio Console -> Voice -> Settings -> Geo Permissions**
+>    - Find **India (+91)** and check the box to allow outbound calls.
+
+### Database Setup
+
+Run `backend/sql/setup_phases_2-5.sql` in your Supabase SQL Editor to create the `call_logs` table, indexes, and update your administrator email for OTP login.
+
+---
+
+## Running Tests and Building
+
+### 1. Backend Unit and Integration Tests
+Backend tests run locally with Twilio and Email services fully mocked (no live calls or emails sent):
+```bash
+python -m unittest backend/tests/test_calls.py
+```
+
+### 2. Mobile App Type Check
+Validate the React Native / Expo TypeScript codebase:
+```bash
+cd mobile
+npx tsc --noEmit
+```
+
+### 3. Admin Panel Build
+Compile and bundle the React / Vite admin console:
+```bash
+cd admin-panel
+npm run build
+```
+
