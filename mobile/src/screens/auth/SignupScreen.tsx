@@ -25,11 +25,13 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
   const initialDigits = initialParam.replace(/\D/g, '').slice(-10);
 
   const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState(initialDigits);
   const [userRole, setUserRole] = useState<'customer' | 'provider'>('customer');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [alreadyRegisteredError, setAlreadyRegisteredError] = useState(false);
+  const [emailAlreadyRegistered, setEmailAlreadyRegistered] = useState(false);
 
   const { showError, showSuccess } = useToast();
 
@@ -46,17 +48,28 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
     return digits ? `+91${digits}` : '';
   };
 
+  const isEmailValid = (val: string) => {
+    const trimmed = val.trim().toLowerCase();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+  };
+
   const isFormValid =
     fullName.trim().length > 0 &&
+    isEmailValid(email) &&
     phoneNumber.trim().replace(/\D/g, '').length === 10 &&
     agreedToTerms;
 
   const handleSignup = async () => {
     const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim().toLowerCase();
     const digits = phoneNumber.trim().replace(/\D/g, '').slice(-10);
 
     if (!trimmedName) {
       showError('Please enter your full name');
+      return;
+    }
+    if (!trimmedEmail || !isEmailValid(trimmedEmail)) {
+      showError('Please enter a valid email address');
       return;
     }
     if (!digits || digits.length < 10) {
@@ -71,12 +84,20 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
     const fullPhone = `+91${digits}`;
     setLoading(true);
     setAlreadyRegisteredError(false);
+    setEmailAlreadyRegistered(false);
 
     try {
-      const response = await api.post<{ message: string; phone_number: string; otp_code?: string }>(
+      const response = await api.post<{
+        message: string;
+        phone_number: string;
+        otp_code?: string;
+        delivery?: string;
+        masked_email?: string;
+      }>(
         '/auth/signup',
         {
           full_name: trimmedName,
+          email: trimmedEmail,
           phone_number: fullPhone,
           user_type: userRole,
           accepted_terms: true,
@@ -87,19 +108,27 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
       navigation.navigate('OTP', {
         phone_number: fullPhone,
         dev_otp: response.otp_code,
+        delivery: response.delivery,
+        masked_email: response.masked_email,
+        email: trimmedEmail,
         full_name: trimmedName,
         user_type: userRole,
       });
     } catch (err: any) {
       const msg = (err?.message || '').toLowerCase();
-      const isAlreadyRegistered =
+      if (err?.status === 400 && msg.includes('email is already registered')) {
+        setEmailAlreadyRegistered(true);
+      } else if (
         err?.status === 400 &&
-        (msg.includes('already registered') || msg.includes('already exists'));
-
-      if (isAlreadyRegistered) {
+        (msg.includes('already registered') || msg.includes('already exists'))
+      ) {
         setAlreadyRegisteredError(true);
+      } else if (err?.status === 503) {
+        showError("We couldn't send the code right now. Please try again.");
+      } else if (err?.status === 429) {
+        showError(err.message || 'Too many attempts. Please try again later.');
       } else {
-        showError(err.message || 'Signup failed');
+        showError(err.message || 'Signup failed. Please try again.');
       }
     } finally {
       setLoading(false);
@@ -137,6 +166,43 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
             onChangeText={setFullName}
             autoCapitalize="words"
           />
+
+          {/* Email Address */}
+          <Text style={[styles.label, { marginTop: 16 }]}>Email Address</Text>
+          <TextInput
+            style={styles.inputFull}
+            placeholder="e.g. ramesh@example.com"
+            placeholderTextColor={theme.colors.textMuted}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            value={email}
+            onChangeText={val => {
+              setEmail(val);
+              if (emailAlreadyRegistered) setEmailAlreadyRegistered(false);
+            }}
+          />
+
+          {/* Inline Error for already registered email */}
+          {emailAlreadyRegistered && (
+            <View style={styles.inlineErrorBox}>
+              <View style={styles.inlineErrorRow}>
+                <Ionicons name="alert-circle-outline" size={18} color={theme.colors.error} style={{ marginRight: 6 }} />
+                <Text style={styles.inlineErrorText}>Email is already registered.</Text>
+              </View>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() =>
+                  navigation.navigate('Phone', {
+                    phone_number: currentFullPhone || undefined,
+                  })
+                }
+                style={styles.inlineActionBtn}
+              >
+                <Text style={styles.inlineActionText}>Sign in instead →</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Phone Number Field */}
           <Text style={[styles.label, { marginTop: 16 }]}>Phone Number</Text>

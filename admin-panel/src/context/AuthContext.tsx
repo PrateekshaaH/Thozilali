@@ -11,7 +11,13 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   loading: boolean;
-  login: (phone_number: string) => Promise<{ message: string; phone_number: string; otp_code?: string }>;
+  login: (phone_number: string) => Promise<{
+    message: string;
+    phone_number: string;
+    otp_code?: string;
+    delivery?: string;
+    masked_email?: string;
+  }>;
   verifyOtp: (phone_number: string, otp_code: string) => Promise<void>;
   logout: () => void;
 }

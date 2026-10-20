@@ -54,7 +54,13 @@ export const PhoneScreen: React.FC<Props> = ({ navigation, route }) => {
     setNotFoundError(false);
 
     try {
-      const response = await api.post<{ message: string; phone_number: string; otp_code?: string }>(
+      const response = await api.post<{
+        message: string;
+        phone_number: string;
+        otp_code?: string;
+        delivery?: string;
+        masked_email?: string;
+      }>(
         '/auth/login',
         { phone_number: fullPhone }
       );
@@ -63,10 +69,16 @@ export const PhoneScreen: React.FC<Props> = ({ navigation, route }) => {
       navigation.navigate('OTP', {
         phone_number: fullPhone,
         dev_otp: response.otp_code,
+        delivery: response.delivery,
+        masked_email: response.masked_email,
       });
     } catch (err: any) {
       if ((err instanceof ApiError && err.status === 404) || err.status === 404) {
         setNotFoundError(true);
+      } else if (err?.status === 503) {
+        showError("We couldn't send the code right now. Please try again.");
+      } else if (err?.status === 429) {
+        showError(err.message || 'Too many attempts. Please try again later.');
       } else {
         showError(err.message || 'Failed to request OTP');
       }

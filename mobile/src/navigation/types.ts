@@ -6,7 +6,15 @@ export type AuthStackParamList = {
   Welcome: undefined;
   Phone: { phone_number?: string } | undefined;
   Signup: { phone_number?: string } | undefined;
-  OTP: { phone_number: string; dev_otp?: string; full_name?: string; user_type?: string };
+  OTP: {
+    phone_number: string;
+    dev_otp?: string;
+    full_name?: string;
+    user_type?: string;
+    email?: string;
+    delivery?: string;
+    masked_email?: string;
+  };
   Legal: { type: 'terms' | 'privacy' };
 };
 

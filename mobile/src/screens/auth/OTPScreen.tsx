@@ -22,20 +22,34 @@ import { useToast } from '../../context/ToastContext';
 type Props = NativeStackScreenProps<AuthStackParamList, 'OTP'>;
 
 export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { phone_number, dev_otp, full_name } = route.params;
-  const [otpCode, setOtpCode] = useState(dev_otp || '');
+  const { phone_number, dev_otp, full_name, delivery, masked_email } = route.params;
+  const [currentDelivery, setCurrentDelivery] = useState<string | undefined>(delivery);
+  const [currentMaskedEmail, setCurrentMaskedEmail] = useState<string | undefined>(masked_email);
+  const [otpCode, setOtpCode] = useState((delivery !== 'email' && dev_otp) ? dev_otp : '');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  const [currentDevOtp, setCurrentDevOtp] = useState<string | undefined>(dev_otp);
+  const [countdown, setCountdown] = useState(30);
+  const [currentDevOtp, setCurrentDevOtp] = useState<string | undefined>(
+    delivery === 'email' ? undefined : dev_otp
+  );
 
   const { login } = useAuth();
   const { showError, showSuccess } = useToast();
 
   useEffect(() => {
-    if (dev_otp) {
+    if (dev_otp && currentDelivery !== 'email') {
+      setCurrentDevOtp(dev_otp);
       setOtpCode(dev_otp);
     }
-  }, [dev_otp]);
+  }, [dev_otp, currentDelivery]);
+
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = setInterval(() => {
+      setCountdown((prev) => prev - 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [countdown]);
 
   const handleVerify = async () => {
     const trimmedOtp = otpCode.trim();
@@ -65,26 +79,58 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
         full_name
       );
     } catch (err: any) {
-      showError(err.message || 'Invalid or expired OTP code');
+      if (err?.status === 503) {
+        showError("We couldn't send the code right now. Please try again.");
+      } else if (err?.status === 429) {
+        showError(err.message || 'Too many attempts. Please try again later.');
+      } else {
+        showError(err.message || 'Invalid or expired OTP code');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const handleResendOtp = async () => {
+    if (countdown > 0 || resending) return;
     setResending(true);
     try {
-      const res = await api.post<{ message: string; phone_number: string; otp_code?: string }>(
-        '/auth/login',
-        { phone_number }
-      );
-      if (res.otp_code) {
+      const formattedPhone = phone_number.startsWith('+91')
+        ? phone_number
+        : `+91${phone_number.replace(/\D/g, '').slice(-10)}`;
+
+      const res = await api.post<{
+        message: string;
+        phone_number: string;
+        otp_code?: string;
+        delivery?: string;
+        masked_email?: string;
+      }>('/auth/login', { phone_number: formattedPhone });
+
+      if (res.delivery) setCurrentDelivery(res.delivery);
+      if (res.masked_email) setCurrentMaskedEmail(res.masked_email);
+
+      if (res.delivery !== 'email' && res.otp_code) {
         setCurrentDevOtp(res.otp_code);
         setOtpCode(res.otp_code);
+      } else {
+        setCurrentDevOtp(undefined);
       }
-      showSuccess('New OTP code sent!');
+
+      setCountdown(30);
+      showSuccess(
+        res.delivery === 'email'
+          ? `Code sent to ${res.masked_email || 'your email'}`
+          : 'New OTP code sent!'
+      );
     } catch (err: any) {
-      showError(err.message || 'Failed to resend OTP');
+      if (err?.status === 503) {
+        showError("We couldn't send the code right now. Please try again.");
+      } else if (err?.status === 429) {
+        showError(err.message || 'Too many attempts. Please try again later.');
+      } else {
+        showError(err.message || 'Failed to resend code');
+      }
     } finally {
       setResending(false);
     }
@@ -104,11 +150,19 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
           accessibilityLabel="Thozilali"
         />
         <Text style={styles.title}>Verify OTP</Text>
-        <Text style={styles.subtitle}>
-          Enter the 6-digit code sent to <Text style={styles.phoneHighlight}>+91 {phone_number}</Text>
-        </Text>
+        {currentDelivery === 'email' ? (
+          <Text style={styles.subtitle}>
+            We sent a 6-digit code to{' '}
+            <Text style={styles.phoneHighlight}>{currentMaskedEmail || 'your email'}</Text>
+            {'\n'}Check your inbox and spam folder.
+          </Text>
+        ) : (
+          <Text style={styles.subtitle}>
+            Enter the 6-digit code sent to <Text style={styles.phoneHighlight}>+91 {phone_number}</Text>
+          </Text>
+        )}
 
-        {currentDevOtp ? (
+        {currentDevOtp && currentDelivery !== 'email' ? (
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={() => setOtpCode(currentDevOtp)}
@@ -146,8 +200,10 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
 
           <View style={styles.resendRow}>
             <Text style={styles.resendPrompt}>Didn't receive the code?</Text>
-            <TouchableOpacity onPress={handleResendOtp} disabled={resending}>
-              <Text style={styles.resendBtnText}>{resending ? 'Sending...' : 'Resend OTP'}</Text>
+            <TouchableOpacity onPress={handleResendOtp} disabled={resending || countdown > 0}>
+              <Text style={[styles.resendBtnText, (resending || countdown > 0) && { color: theme.colors.textMuted }]}>
+                {resending ? 'Sending...' : countdown > 0 ? `Resend code (${countdown}s)` : 'Resend code'}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
