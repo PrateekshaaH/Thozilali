@@ -1,3 +1,11 @@
-backend/venv/ backend/__pycache__/ backend/.env admin-panel/node_modules/ admin-panel/.env.local admin-panel/dist/ .DS_Store
+backend/venv/
+backend/.env
+backend/**/__pycache__/
+admin-panel/node_modules/
+admin-panel/.env.local
+admin-panel/dist/
+mobile/node_modules/
+mobile/.expo/
+.DS_Store
 __pycache__/
 *.pyc
