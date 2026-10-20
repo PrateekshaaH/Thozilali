@@ -166,6 +166,11 @@ def start_call(
         call_log.status = "failed"
         call_log.ended_at = datetime.now(timezone.utc)
         db.commit()
+        if getattr(e, "twilio_code", None) in (21608, 21214, 21219) or "unverified" in str(e).lower() or "not verified" in str(e).lower():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This number isn't verified for calling yet. Please contact support.",
+            )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Failed to initiate call. Please try again shortly.",

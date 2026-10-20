@@ -265,6 +265,61 @@ class TestCallRouterEndpoints(unittest.TestCase):
         finally:
             app.dependency_overrides.pop(get_db, None)
 
+    @patch("routers.call_router.initiate_twilio_call")
+    def test_calls_start_unverified_number_maps_to_400(self, mock_twilio):
+        from services.call_service import CallBridgeError
+        mock_twilio.side_effect = CallBridgeError(
+            "Twilio API call failed with status 400: The number is unverified",
+            status_code=400,
+            twilio_code=21608,
+        )
+
+        mock_booking = MagicMock()
+        mock_booking.booking_id = uuid4()
+        mock_booking.status = "accepted"
+        mock_booking.client_id = self.client_user_id
+        mock_booking.provider_id = self.provider_user_id
+
+        mock_client_user = MagicMock()
+        mock_client_user.user_id = self.client_user_id
+        mock_client_user.phone_number = "9876543210"
+
+        mock_provider_user = MagicMock()
+        mock_provider_user.user_id = self.provider_user_id
+        mock_provider_user.phone_number = "9123456780"
+
+        def query_side_effect(model):
+            q = MagicMock()
+            if model == Booking:
+                q.filter.return_value.first.return_value = mock_booking
+            elif model == User:
+                q.filter.return_value.first.return_value = mock_client_user
+            elif model == CallLog:
+                q.filter.return_value.first.return_value = MagicMock()
+            return q
+
+        mock_db = MagicMock()
+        mock_db.query.side_effect = query_side_effect
+
+        app.dependency_overrides[get_db] = lambda: mock_db
+        try:
+            with patch.dict(os.environ, {
+                "CALLS_ENABLED": "true",
+                "TWILIO_ACCOUNT_SID": "AC_test",
+                "TWILIO_AUTH_TOKEN": "mock_auth_token",
+                "TWILIO_PHONE_NUMBER": "+1234567890",
+                "PUBLIC_BACKEND_URL": "https://thozilali.onrender.com",
+            }):
+                resp = self.client.post(
+                    "/calls/start",
+                    json={"booking_id": str(mock_booking.booking_id)},
+                    headers={"Authorization": f"Bearer {self.client_token}"},
+                )
+                self.assertEqual(resp.status_code, 400)
+                self.assertIn("isn't verified for calling yet", resp.json()["detail"])
+        finally:
+            app.dependency_overrides.pop(get_db, None)
+
     def test_calls_start_rate_limit_exceeded(self):
         reset_call_rate_limits()
         # Exhaust 5 calls

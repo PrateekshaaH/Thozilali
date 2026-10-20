@@ -14,9 +14,10 @@ logger = logging.getLogger("thozilali.calls")
 
 class CallBridgeError(Exception):
     """Raised when initiating or processing a Twilio call bridge fails."""
-    def __init__(self, message: str, status_code: int = 500):
+    def __init__(self, message: str, status_code: int = 500, twilio_code: Optional[int] = None):
         super().__init__(message)
         self.status_code = status_code
+        self.twilio_code = twilio_code
 
 
 def normalize_phone_e164(phone: str, default_country_code: str = "+91") -> str:
@@ -151,9 +152,19 @@ def initiate_twilio_call(
 
             if not resp.is_success:
                 logger.error("Twilio API error (%d): %s", resp.status_code, resp.text[:200])
+                twilio_code = None
+                detail_msg = ""
+                try:
+                    err_json = resp.json()
+                    twilio_code = err_json.get("code")
+                    detail_msg = err_json.get("message", "")
+                except Exception:
+                    detail_msg = resp.text[:100]
+
                 raise CallBridgeError(
-                    f"Twilio API call failed with status {resp.status_code}",
+                    f"Twilio API call failed with status {resp.status_code}: {detail_msg}",
                     status_code=resp.status_code,
+                    twilio_code=twilio_code,
                 )
 
             result = resp.json()
