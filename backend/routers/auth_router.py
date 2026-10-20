@@ -222,4 +222,5 @@ def verify_otp_and_login(payload: OTPVerify, db: Session = Depends(get_db)):
         token_type="bearer",
         user_id=user.user_id,
         user_type=user.user_type,
+        full_name=user.full_name,
     )

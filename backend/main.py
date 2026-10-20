@@ -1,5 +1,7 @@
 import os
-from fastapi import FastAPI, Depends
+import uuid
+from fastapi import FastAPI, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 from routers.auth_router import router as auth_router
 from routers.booking_router import router as booking_router
 from routers.admin_router import router as admin_router
@@ -9,6 +11,8 @@ from routers.provider_router import router as provider_router
 from routers.support_router import router as support_router
 from routers.call_router import router as call_router
 from auth import get_current_user
+from database import get_db
+from models import User
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
@@ -57,6 +61,32 @@ def health_check():
 
 
 @app.get("/me")
-def get_me(current_user: dict = Depends(get_current_user)):
-    """Test route to verify JWT authentication dependency."""
-    return {"message": "Authenticated user details", "user": current_user}
+def get_me(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the authenticated user's profile fields (including full_name)."""
+    try:
+        user_uuid = uuid.UUID(str(current_user["user_id"]))
+    except (KeyError, ValueError, TypeError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+        )
+
+    user = db.query(User).filter(User.user_id == user_uuid).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+        )
+
+    return {
+        "message": "Authenticated user details",
+        "user": {
+            "user_id": str(user.user_id),
+            "user_type": user.user_type,
+            "full_name": user.full_name,
+            "phone_number": user.phone_number,
+        },
+    }

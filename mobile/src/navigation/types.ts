@@ -50,6 +50,7 @@ export type ProviderStackParamList = {
   ProviderTabs: undefined;
   CreateEditProfile: { profile?: any };
   BookingDetail: { booking_id: string };
+  RatingsReviews: undefined;
   Help: undefined;
   Legal: { type: 'terms' | 'privacy' };
 };

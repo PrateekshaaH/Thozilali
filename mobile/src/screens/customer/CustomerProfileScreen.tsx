@@ -9,6 +9,8 @@ import { useAuth } from '../../auth/AuthContext';
 
 export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({ navigation }) => {
   const { user, logout } = useAuth();
+  const displayName = user?.full_name?.trim() || 'Customer';
+  const avatarLetter = (user?.full_name?.trim() || 'C').charAt(0).toUpperCase();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -19,12 +21,10 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({ na
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Card style={styles.profileCard}>
           <View style={styles.avatarLarge}>
-            <Text style={styles.avatarText}>
-              {(user?.full_name || 'C').charAt(0).toUpperCase()}
-            </Text>
+            <Text style={styles.avatarText}>{avatarLetter}</Text>
           </View>
 
-          <Text style={styles.name}>{user?.full_name || 'Customer'}</Text>
+          <Text style={styles.name}>{displayName}</Text>
           <Text style={styles.roleBadge}>Client / Customer</Text>
 
           <View style={styles.infoSection}>

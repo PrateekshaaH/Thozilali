@@ -43,14 +43,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setToken(storedToken);
         setUser(parsedUser);
 
-        // Verify token with backend /me route
+        // Verify token with backend /me route and refresh profile fields
         try {
-          const res = await api.get<{ message: string; user: { user_id: string; user_type: string } }>('/me');
+          const res = await api.get<{
+            message: string;
+            user: {
+              user_id: string;
+              user_type: string;
+              full_name?: string;
+              phone_number?: string;
+            };
+          }>('/me');
           if (res?.user) {
-            const updatedUser = {
+            const updatedUser: User = {
               ...parsedUser,
               user_id: res.user.user_id,
               user_type: res.user.user_type,
+              full_name: res.user.full_name || parsedUser.full_name || '',
+              phone_number: res.user.phone_number || parsedUser.phone_number || '',
             };
             setUser(updatedUser);
             await storage.setItem(USER_KEY, JSON.stringify(updatedUser));

@@ -67,6 +67,7 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
         token_type: string;
         user_id: string;
         user_type: string;
+        full_name?: string;
       }>('/auth/verify-otp', {
         phone_number: canonicalPhone,
         otp_code: trimmedOtp,
@@ -78,7 +79,7 @@ export const OTPScreen: React.FC<Props> = ({ navigation, route }) => {
         response.user_id,
         response.user_type,
         canonicalPhone,
-        full_name
+        response.full_name || full_name
       );
     } catch (err: any) {
       if (err?.status === 503) {

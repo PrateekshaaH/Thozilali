@@ -37,6 +37,7 @@ class Token(BaseModel):
     token_type: str = "bearer"
     user_id: UUID
     user_type: str
+    full_name: Optional[str] = None
 
 
 class OTPResponse(BaseModel):
@@ -222,6 +223,23 @@ class ProviderReviewListResponse(BaseModel):
     total: int
     average_rating: float
     reviews: List[ReviewResponse]
+
+
+class MyReviewItem(BaseModel):
+    """Provider-facing review row — no reviewer contact identifiers."""
+
+    review_id: UUID
+    rating_stars: int
+    comment_text: Optional[str] = None
+    created_at: datetime
+    reviewer_first_name: str
+    service_title: Optional[str] = None
+
+
+class MyReviewsResponse(BaseModel):
+    total: int
+    average_rating: float
+    reviews: List[MyReviewItem]
 
 
 class ProviderRatingSummary(BaseModel):

@@ -42,6 +42,7 @@ import { ProviderRequestsScreen } from '../screens/provider/ProviderRequestsScre
 import { ProviderJobsScreen } from '../screens/provider/ProviderJobsScreen';
 import { ProviderProfileScreen } from '../screens/provider/ProviderProfileScreen';
 import { CreateEditProfileScreen } from '../screens/provider/CreateEditProfileScreen';
+import { ProviderRatingsScreen } from '../screens/provider/ProviderRatingsScreen';
 
 // Common Screens
 import { BookingDetailScreen } from '../screens/common/BookingDetailScreen';
@@ -185,6 +186,7 @@ const ProviderNavigator = () => (
     <ProviderStack.Screen name="ProviderTabs" component={ProviderTabNavigator} />
     <ProviderStack.Screen name="CreateEditProfile" component={CreateEditProfileScreen} />
     <ProviderStack.Screen name="BookingDetail" component={BookingDetailScreen} />
+    <ProviderStack.Screen name="RatingsReviews" component={ProviderRatingsScreen} />
     <ProviderStack.Screen name="Help" component={HelpScreen} />
     <ProviderStack.Screen name="Legal" component={LegalScreen} />
   </ProviderStack.Navigator>

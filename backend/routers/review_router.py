@@ -6,10 +6,22 @@ from sqlalchemy import func
 
 from database import get_db
 from models import Booking, Profile, Review, User
-from schemas import ReviewCreate, ReviewResponse, ProviderReviewListResponse
+from schemas import (
+    ReviewCreate,
+    ReviewResponse,
+    ProviderReviewListResponse,
+    MyReviewItem,
+    MyReviewsResponse,
+)
 from auth import get_current_user
 
 router = APIRouter(tags=["Reviews & Ratings"])
+
+
+def _first_name(full_name: str | None) -> str:
+    if not full_name or not str(full_name).strip():
+        return "Client"
+    return str(full_name).strip().split()[0]
 
 
 @router.post("/bookings/{booking_id}/review", response_model=ReviewResponse, status_code=status.HTTP_201_CREATED)
@@ -147,6 +159,70 @@ def get_provider_reviews(
     ]
 
     return ProviderReviewListResponse(
+        total=total,
+        average_rating=average_rating,
+        reviews=reviews_list,
+    )
+
+
+@router.get("/reviews/mine", response_model=MyReviewsResponse)
+def get_my_reviews(
+    skip: int = Query(0, ge=0, description="Number of records to skip"),
+    limit: int = Query(50, ge=1, le=100, description="Maximum number of records to return (max 100)"),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    Reviews received by the logged-in provider across all of their service profiles.
+    Providers only — never returns another provider's reviews or reviewer contact details.
+    """
+    if current_user.get("user_type") != "provider":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only service providers can view their ratings",
+        )
+
+    provider_uuid = uuid.UUID(current_user["user_id"])
+
+    query = (
+        db.query(
+            Review.review_id,
+            Review.rating_stars,
+            Review.comment_text,
+            Review.created_at,
+            User.full_name.label("reviewer_full_name"),
+            Profile.title.label("service_title"),
+        )
+        .join(User, Review.reviewer_id == User.user_id)
+        .join(Booking, Review.booking_id == Booking.booking_id)
+        .outerjoin(Profile, Booking.profile_id == Profile.profile_id)
+        .filter(Review.reviewee_id == provider_uuid)
+    )
+
+    total = query.count()
+
+    avg_rating_val = (
+        db.query(func.avg(Review.rating_stars))
+        .filter(Review.reviewee_id == provider_uuid)
+        .scalar()
+    )
+    average_rating = round(float(avg_rating_val), 1) if avg_rating_val is not None else 0.0
+
+    results = query.order_by(Review.created_at.desc()).offset(skip).limit(limit).all()
+
+    reviews_list = [
+        MyReviewItem(
+            review_id=r.review_id,
+            rating_stars=r.rating_stars,
+            comment_text=r.comment_text,
+            created_at=r.created_at,
+            reviewer_first_name=_first_name(r.reviewer_full_name),
+            service_title=r.service_title,
+        )
+        for r in results
+    ]
+
+    return MyReviewsResponse(
         total=total,
         average_rating=average_rating,
         reviews=reviews_list,

@@ -35,12 +35,21 @@ interface ProfileResponse {
   is_active: boolean;
 }
 
+interface MyReviewsSummary {
+  total: number;
+  average_rating: number;
+}
+
 export const ProviderProfileScreen: React.FC<Props> = ({ navigation }) => {
   const { user, logout } = useAuth();
   const [profiles, setProfiles] = useState<ProfileResponse[]>([]);
+  const [ratings, setRatings] = useState<MyReviewsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const { showError } = useToast();
+
+  const displayName = user?.full_name?.trim() || 'Service Provider';
+  const avatarLetter = (user?.full_name?.trim() || 'P').charAt(0).toUpperCase();
 
   const fetchMyProfiles = useCallback(async () => {
     try {
@@ -53,13 +62,24 @@ export const ProviderProfileScreen: React.FC<Props> = ({ navigation }) => {
     }
   }, []);
 
+  const fetchRatingsSummary = useCallback(async () => {
+    try {
+      const data = await api.get<MyReviewsSummary>('/reviews/mine');
+      setRatings({ total: data.total, average_rating: data.average_rating });
+    } catch {
+      // Non-blocking — profile still usable without ratings
+      setRatings(null);
+    }
+  }, []);
+
   useEffect(() => {
     fetchMyProfiles();
-  }, [fetchMyProfiles]);
+    fetchRatingsSummary();
+  }, [fetchMyProfiles, fetchRatingsSummary]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchMyProfiles();
+    await Promise.all([fetchMyProfiles(), fetchRatingsSummary()]);
     setRefreshing(false);
   };
 
@@ -83,12 +103,29 @@ export const ProviderProfileScreen: React.FC<Props> = ({ navigation }) => {
         {/* Account Info Card */}
         <Card style={styles.accountCard}>
           <View style={styles.avatarLarge}>
-            <Text style={styles.avatarText}>
-              {(user?.full_name || 'P').charAt(0).toUpperCase()}
-            </Text>
+            <Text style={styles.avatarText}>{avatarLetter}</Text>
           </View>
-          <Text style={styles.userName}>{user?.full_name || 'Service Provider'}</Text>
+          <Text style={styles.userName}>{displayName}</Text>
           <Text style={styles.roleBadge}>Registered Service Provider</Text>
+          <TouchableOpacity
+            style={styles.ratingSummary}
+            onPress={() => navigation.navigate('RatingsReviews')}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="View ratings and reviews"
+          >
+            {ratings && ratings.total > 0 ? (
+              <View style={styles.ratingSummaryRow}>
+                <Ionicons name="star" size={16} color={theme.colors.star} />
+                <Text style={styles.ratingSummaryText}>
+                  {ratings.average_rating.toFixed(1)} ({ratings.total}{' '}
+                  {ratings.total === 1 ? 'review' : 'reviews'})
+                </Text>
+              </View>
+            ) : (
+              <Text style={styles.ratingSummaryMuted}>No reviews yet</Text>
+            )}
+          </TouchableOpacity>
           <Text style={styles.userPhone}>Phone: {user?.phone_number || '—'}</Text>
         </Card>
 
@@ -173,6 +210,25 @@ export const ProviderProfileScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* Quick Menu Links */}
         <Card style={styles.menuCard}>
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('RatingsReviews')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.menuRowLeft}>
+              <View style={styles.menuIconContainer}>
+                <Ionicons name="star-outline" size={22} color={theme.colors.primary} />
+              </View>
+              <View>
+                <Text style={styles.menuRowTitle}>Ratings & Reviews</Text>
+                <Text style={styles.menuRowSubtitle}>See what clients say about your work</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
           <TouchableOpacity
             style={styles.menuRow}
             onPress={() => navigation.navigate('Help')}
@@ -307,6 +363,26 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: theme.radius.pill,
     marginTop: 4,
+  },
+  ratingSummary: {
+    marginTop: 10,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  ratingSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  ratingSummaryText: {
+    fontSize: theme.fontSize.sm,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
+    marginLeft: 6,
+  },
+  ratingSummaryMuted: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.textMuted,
+    fontWeight: '600',
   },
   userPhone: {
     fontSize: theme.fontSize.xs,
