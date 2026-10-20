@@ -27,6 +27,9 @@ from services.call_service import (
     mask_phone,
     mask_phone_display,
     validate_twilio_signature,
+    build_twilio_webhook_url,
+    form_params_as_strings,
+    log_twilio_signature_failure,
     check_call_rate_limit,
     record_call_start,
     initiate_twilio_call,
@@ -41,6 +44,39 @@ from services.call_service import (
 logger = logging.getLogger("thozilali.calls")
 
 router = APIRouter(tags=["Calls"])
+
+HANGUP_TWIML = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    "<Response>\n"
+    "    <Say>Sorry, we could not connect your call.</Say>\n"
+    "    <Hangup/>\n"
+    "</Response>"
+)
+
+
+async def _verify_twilio_webhook(request: Request, endpoint: str) -> dict:
+    """
+    Validate a Twilio form POST using PUBLIC_BACKEND_URL + path (+ query) and all form fields.
+    Returns the form params dict on success. Raises 403 on invalid signature.
+    """
+    form = await request.form()
+    params = form_params_as_strings(form)
+    auth_token = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+    expected_url = build_twilio_webhook_url(request.url.path, request.url.query or None)
+    signature = request.headers.get("X-Twilio-Signature")
+
+    if not validate_twilio_signature(expected_url, params, signature, auth_token):
+        log_twilio_signature_failure(
+            endpoint,
+            expected_url,
+            list(params.keys()),
+            bool(auth_token),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid Twilio signature.",
+        )
+    return params
 
 
 @router.get("/calls/config", response_model=CallConfigResponse)
@@ -197,63 +233,35 @@ async def twilio_twiml_endpoint(
     """
     Twilio voice webhook: returns TwiML instructions when the caller answers.
     Instructs Twilio to bridge the call to the callee, displaying only the Twilio number.
-    Validates Twilio request signature (X-Twilio-Signature).
+    Validates Twilio request signature (X-Twilio-Signature). Form POST, no JWT.
     """
-    from urllib.parse import parse_qs
+    try:
+        await _verify_twilio_webhook(request, "TwiML endpoint")
 
-    auth_token = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
-    public_url = os.getenv("PUBLIC_BACKEND_URL", "https://thozilali.onrender.com").strip().rstrip("/")
-    expected_url = f"{public_url}/calls/twiml/{call_id}"
+        call_log = db.query(CallLog).filter(CallLog.id == call_id).first()
+        if not call_log:
+            return Response(content=HANGUP_TWIML, media_type="application/xml")
 
-    signature = request.headers.get("X-Twilio-Signature")
-    body_bytes = await request.body()
-    params = {}
-    if body_bytes:
-        try:
-            parsed = parse_qs(body_bytes.decode("utf-8"))
-            params = {k: v[0] for k, v in parsed.items()}
-        except Exception:
-            params = {}
+        receiver_user = db.query(User).filter(User.user_id == call_log.receiver_user_id).first()
+        if not receiver_user or not receiver_user.phone_number:
+            return Response(content=HANGUP_TWIML, media_type="application/xml")
 
-    # Signature verification
-    if not validate_twilio_signature(expected_url, params, signature, auth_token):
-        logger.warning("Twilio signature validation failed for TwiML endpoint: %s", expected_url)
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Invalid Twilio signature.",
-        )
+        receiver_e164 = normalize_phone_e164(receiver_user.phone_number)
+        twilio_phone = normalize_phone_e164(os.getenv("TWILIO_PHONE_NUMBER", ""))
 
-    call_log = db.query(CallLog).filter(CallLog.id == call_id).first()
-    if not call_log:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Call record not found.",
-        )
-
-    receiver_user = db.query(User).filter(User.user_id == call_log.receiver_user_id).first()
-    if not receiver_user or not receiver_user.phone_number:
-        twiml_error = (
+        twiml = (
             '<?xml version="1.0" encoding="UTF-8"?>\n'
             "<Response>\n"
-            "    <Say>The other party is unavailable. Please try again later.</Say>\n"
+            "    <Say>Connecting your call.</Say>\n"
+            f'    <Dial callerId="{twilio_phone}">{receiver_e164}</Dial>\n'
             "</Response>"
         )
-        return Response(content=twiml_error, media_type="application/xml")
-
-    receiver_e164 = normalize_phone_e164(receiver_user.phone_number)
-    twilio_phone = normalize_phone_e164(os.getenv("TWILIO_PHONE_NUMBER", ""))
-
-    twiml = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        "<Response>\n"
-        "    <Say>Connecting you to your Thozhilali party. Please hold.</Say>\n"
-        f'    <Dial callerId="{twilio_phone}" timeout="25">\n'
-        f"        <Number>{receiver_e164}</Number>\n"
-        "    </Dial>\n"
-        "</Response>"
-    )
-
-    return Response(content=twiml, media_type="application/xml")
+        return Response(content=twiml, media_type="application/xml")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Unexpected error in TwiML handler: %s", type(exc).__name__)
+        return Response(content=HANGUP_TWIML, media_type="application/xml")
 
 
 @router.post("/calls/status")
@@ -263,30 +271,9 @@ async def twilio_status_callback(
 ):
     """
     Twilio status callback: updates call_logs with final duration, status, and ended timestamp.
-    Validates Twilio request signature (X-Twilio-Signature).
+    Validates Twilio request signature (X-Twilio-Signature). Form POST, no JWT.
     """
-    from urllib.parse import parse_qs
-
-    auth_token = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
-    public_url = os.getenv("PUBLIC_BACKEND_URL", "https://thozilali.onrender.com").strip().rstrip("/")
-    expected_url = f"{public_url}/calls/status"
-
-    signature = request.headers.get("X-Twilio-Signature")
-    body_bytes = await request.body()
-    params = {}
-    if body_bytes:
-        try:
-            parsed = parse_qs(body_bytes.decode("utf-8"))
-            params = {k: v[0] for k, v in parsed.items()}
-        except Exception:
-            params = {}
-
-    if not validate_twilio_signature(expected_url, params, signature, auth_token):
-        logger.warning("Twilio signature validation failed for status callback: %s", expected_url)
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Invalid Twilio signature.",
-        )
+    params = await _verify_twilio_webhook(request, "status callback")
 
     call_sid = params.get("CallSid")
     call_status = params.get("CallStatus", "completed")

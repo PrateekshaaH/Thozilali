@@ -15,6 +15,7 @@ from main import app
 from database import get_db
 from models import User, Booking, CallLog
 from auth import create_access_token
+from twilio.request_validator import RequestValidator
 from services.call_service import (
     normalize_phone_e164,
     mask_phone,
@@ -60,24 +61,14 @@ class TestCallBridgeUnit(unittest.TestCase):
     def test_twilio_signature_validation(self):
         auth_token = "test_auth_token_secret_123"
         url = "https://thozilali.onrender.com/calls/status"
-        params = {"CallSid": "CA123456", "CallStatus": "completed"}
+        params = {"CallSid": "CA123456", "CallStatus": "completed", "ForwardedFrom": ""}
+        valid_sig = RequestValidator(auth_token).compute_signature(url, params)
 
-        # Calculate expected signature
-        import hmac, hashlib, base64
-        data = url + "CallSidCA123456CallStatuscompleted"
-        valid_sig = base64.b64encode(
-            hmac.new(auth_token.encode("utf-8"), data.encode("utf-8"), hashlib.sha1).digest()
-        ).decode("utf-8")
-
-        # Valid signature should pass
         self.assertTrue(validate_twilio_signature(url, params, valid_sig, auth_token))
-
-        # Tampered signature should fail
         self.assertFalse(validate_twilio_signature(url, params, "tampered_signature", auth_token))
-
-        # Missing signature or token should fail
         self.assertFalse(validate_twilio_signature(url, params, None, auth_token))
         self.assertFalse(validate_twilio_signature(url, params, valid_sig, ""))
+        self.assertFalse(validate_twilio_signature(url, params, valid_sig, "wrong_token"))
 
     def test_in_memory_rate_limiting(self):
         reset_call_rate_limits()
@@ -362,6 +353,21 @@ class TestCallRouterEndpoints(unittest.TestCase):
         finally:
             app.dependency_overrides.pop(get_db, None)
 
+    def _realistic_twilio_voice_params(self, extra=None):
+        params = {
+            "CallSid": "CA1234567890abcdef1234567890abcdef",
+            "AccountSid": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "From": "+919876543210",
+            "To": "+1234567890",
+            "CallStatus": "in-progress",
+            "ApiVersion": "2010-04-01",
+            "Direction": "outbound-api",
+            "ForwardedFrom": "",  # empty value — previously dropped by parse_qs
+        }
+        if extra:
+            params.update(extra)
+        return params
+
     def test_calls_twiml_invalid_signature_returns_403(self):
         call_id = uuid4()
         with patch.dict(os.environ, {
@@ -370,18 +376,52 @@ class TestCallRouterEndpoints(unittest.TestCase):
         }):
             resp = self.client.post(
                 f"/calls/twiml/{call_id}",
+                data=self._realistic_twilio_voice_params(),
                 headers={"X-Twilio-Signature": "invalid_sig"},
             )
             self.assertEqual(resp.status_code, 403)
 
-    def test_calls_twiml_valid_signature_returns_twiml(self):
-        import hmac, hashlib, base64
+    def test_calls_twiml_tampered_param_returns_403(self):
         call_id = uuid4()
         auth_token = "valid_auth_token_123"
         url = f"https://thozilali.onrender.com/calls/twiml/{call_id}"
-        sig = base64.b64encode(
-            hmac.new(auth_token.encode("utf-8"), url.encode("utf-8"), hashlib.sha1).digest()
-        ).decode("utf-8")
+        params = self._realistic_twilio_voice_params()
+        sig = RequestValidator(auth_token).compute_signature(url, params)
+        tampered = dict(params)
+        tampered["CallStatus"] = "completed"
+        with patch.dict(os.environ, {
+            "TWILIO_AUTH_TOKEN": auth_token,
+            "PUBLIC_BACKEND_URL": "https://thozilali.onrender.com",
+        }):
+            resp = self.client.post(
+                f"/calls/twiml/{call_id}",
+                data=tampered,
+                headers={"X-Twilio-Signature": sig},
+            )
+            self.assertEqual(resp.status_code, 403)
+
+    def test_calls_twiml_wrong_token_returns_403(self):
+        call_id = uuid4()
+        params = self._realistic_twilio_voice_params()
+        url = f"https://thozilali.onrender.com/calls/twiml/{call_id}"
+        sig = RequestValidator("correct_token").compute_signature(url, params)
+        with patch.dict(os.environ, {
+            "TWILIO_AUTH_TOKEN": "different_token",
+            "PUBLIC_BACKEND_URL": "https://thozilali.onrender.com",
+        }):
+            resp = self.client.post(
+                f"/calls/twiml/{call_id}",
+                data=params,
+                headers={"X-Twilio-Signature": sig},
+            )
+            self.assertEqual(resp.status_code, 403)
+
+    def test_calls_twiml_valid_signature_returns_twiml(self):
+        call_id = uuid4()
+        auth_token = "valid_auth_token_123"
+        params = self._realistic_twilio_voice_params()
+        url = f"https://thozilali.onrender.com/calls/twiml/{call_id}"
+        sig = RequestValidator(auth_token).compute_signature(url, params)
 
         mock_call_log = MagicMock()
         mock_call_log.id = call_id
@@ -409,24 +449,53 @@ class TestCallRouterEndpoints(unittest.TestCase):
             }):
                 resp = self.client.post(
                     f"/calls/twiml/{call_id}",
+                    data=params,
                     headers={"X-Twilio-Signature": sig},
                 )
                 self.assertEqual(resp.status_code, 200)
                 self.assertIn("application/xml", resp.headers.get("content-type", ""))
-                self.assertIn("<Say>", resp.text)
-                self.assertIn("<Dial", resp.text)
-                self.assertIn("+919876543210", resp.text)
+                self.assertIn("Connecting your call.", resp.text)
+                self.assertIn('<Dial callerId="+1234567890">+919876543210</Dial>', resp.text)
+        finally:
+            app.dependency_overrides.pop(get_db, None)
+
+    def test_calls_twiml_unknown_call_id_returns_hangup_not_500(self):
+        call_id = uuid4()
+        auth_token = "valid_auth_token_123"
+        params = self._realistic_twilio_voice_params()
+        url = f"https://thozilali.onrender.com/calls/twiml/{call_id}"
+        sig = RequestValidator(auth_token).compute_signature(url, params)
+
+        mock_db = MagicMock()
+        mock_db.query.return_value.filter.return_value.first.return_value = None
+        app.dependency_overrides[get_db] = lambda: mock_db
+        try:
+            with patch.dict(os.environ, {
+                "TWILIO_AUTH_TOKEN": auth_token,
+                "PUBLIC_BACKEND_URL": "https://thozilali.onrender.com",
+            }):
+                resp = self.client.post(
+                    f"/calls/twiml/{call_id}",
+                    data=params,
+                    headers={"X-Twilio-Signature": sig},
+                )
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn("application/xml", resp.headers.get("content-type", ""))
+                self.assertIn("<Hangup/>", resp.text)
+                self.assertIn("Sorry, we could not connect your call.", resp.text)
         finally:
             app.dependency_overrides.pop(get_db, None)
 
     def test_calls_status_valid_signature_updates_db(self):
-        import hmac, hashlib, base64
         auth_token = "valid_auth_token_status"
         url = "https://thozilali.onrender.com/calls/status"
-        params_str = "CallDuration45CallSidCA999CallStatuscompleted"
-        sig = base64.b64encode(
-            hmac.new(auth_token.encode("utf-8"), (url + params_str).encode("utf-8"), hashlib.sha1).digest()
-        ).decode("utf-8")
+        params = {
+            "CallSid": "CA999",
+            "CallStatus": "completed",
+            "CallDuration": "45",
+            "ForwardedFrom": "",
+        }
+        sig = RequestValidator(auth_token).compute_signature(url, params)
 
         mock_call_log = MagicMock()
         mock_call_log.twilio_call_sid = "CA999"
@@ -442,11 +511,8 @@ class TestCallRouterEndpoints(unittest.TestCase):
             }):
                 resp = self.client.post(
                     "/calls/status",
-                    content=b"CallSid=CA999&CallStatus=completed&CallDuration=45",
-                    headers={
-                        "X-Twilio-Signature": sig,
-                        "Content-Type": "application/x-www-form-urlencoded",
-                    },
+                    data=params,
+                    headers={"X-Twilio-Signature": sig},
                 )
                 self.assertEqual(resp.status_code, 200)
                 self.assertEqual(mock_call_log.status, "completed")

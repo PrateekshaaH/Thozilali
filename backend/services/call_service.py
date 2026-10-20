@@ -1,13 +1,11 @@
 import os
 import re
-import hmac
-import hashlib
-import base64
 import logging
 from typing import Dict, Any, Optional
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 import httpx
+from twilio.request_validator import RequestValidator
 
 logger = logging.getLogger("thozilali.calls")
 
@@ -78,6 +76,35 @@ def mask_phone_display(phone: Optional[str]) -> str:
     return "****"
 
 
+def normalize_public_backend_url() -> str:
+    """PUBLIC_BACKEND_URL as https, no trailing slash. Never use request.url (proxy-unsafe)."""
+    base = (os.getenv("PUBLIC_BACKEND_URL") or "https://thozilali.onrender.com").strip()
+    if base.startswith("http://"):
+        base = "https://" + base[len("http://"):]
+    elif not base.startswith("https://"):
+        base = "https://" + base.lstrip("/")
+    return base.rstrip("/")
+
+
+def build_twilio_webhook_url(path: str, query: Optional[str] = None) -> str:
+    """Webhook URL Twilio signed: public base + path + optional query string."""
+    if not path.startswith("/"):
+        path = "/" + path
+    url = f"{normalize_public_backend_url()}{path}"
+    if query:
+        url = f"{url}?{query}"
+    return url
+
+
+def form_params_as_strings(form) -> Dict[str, str]:
+    """All posted form fields, including empty values, as a plain dict of strings."""
+    params: Dict[str, str] = {}
+    items = form.multi_items() if hasattr(form, "multi_items") else form.items()
+    for key, value in items:
+        params[str(key)] = "" if value is None else str(value)
+    return params
+
+
 def validate_twilio_signature(
     url: str,
     params: Dict[str, Any],
@@ -85,27 +112,32 @@ def validate_twilio_signature(
     auth_token: Optional[str],
 ) -> bool:
     """
-    Validate Twilio's X-Twilio-Signature header using HMAC-SHA1.
-    Follows Twilio's official validation specification without requiring external SDK.
+    Validate X-Twilio-Signature with Twilio's official RequestValidator.
+    Params must include every posted form field (empty values included).
     """
     if not signature or not auth_token:
         return False
+    string_params = {
+        str(k): "" if v is None else str(v)
+        for k, v in (params or {}).items()
+    }
+    return RequestValidator(auth_token).validate(url, string_params, signature)
 
-    # Take the exact request URL
-    data = url
 
-    # Sort POST params alphabetically by key, then concatenate key and value
-    if params:
-        for key in sorted(params.keys()):
-            val = params[key]
-            data += f"{key}{val}"
-
-    # HMAC-SHA1 with auth_token
-    computed = base64.b64encode(
-        hmac.new(auth_token.encode("utf-8"), data.encode("utf-8"), hashlib.sha1).digest()
-    ).decode("utf-8")
-
-    return hmac.compare_digest(computed, signature)
+def log_twilio_signature_failure(
+    endpoint: str,
+    url: str,
+    param_names: list,
+    auth_token_set: bool,
+) -> None:
+    """Safe failure log: no values, token, signature, or phone numbers."""
+    logger.warning(
+        "Twilio signature validation failed for %s: url=%s param_names=%s twilio_auth_token_set=%s",
+        endpoint,
+        url,
+        param_names,
+        bool(auth_token_set),
+    )
 
 
 # In-memory rate limiting: user_id (str) -> list of start timestamps
