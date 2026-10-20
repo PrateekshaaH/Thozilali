@@ -18,10 +18,14 @@ from auth import create_access_token
 from services.call_service import (
     normalize_phone_e164,
     mask_phone,
+    mask_phone_display,
     validate_twilio_signature,
     check_call_rate_limit,
     record_call_start,
     reset_call_rate_limits,
+    check_verification_rate_limit,
+    record_verification_start,
+    reset_verification_rate_limits,
 )
 
 
@@ -47,6 +51,11 @@ class TestCallBridgeUnit(unittest.TestCase):
         self.assertTrue(masked.startswith("+919"))
         self.assertTrue(masked.endswith("10"))
         self.assertNotIn("8765432", masked)
+
+    def test_mask_phone_display(self):
+        masked = mask_phone_display("+919876543210")
+        self.assertEqual(masked, "+91••••••3210")
+        self.assertEqual(mask_phone_display(""), "N/A")
 
     def test_twilio_signature_validation(self):
         auth_token = "test_auth_token_secret_123"
@@ -523,6 +532,179 @@ class TestCallRouterEndpoints(unittest.TestCase):
             self.assertNotIn("8765432", item["caller_phone"])
         finally:
             app.dependency_overrides.pop(get_db, None)
+
+
+class TestTwilioNumberManagerEndpoints(unittest.TestCase):
+    """Tests for /admin/twilio-numbers, /admin/twilio-numbers/status."""
+
+    def setUp(self):
+        self.client = TestClient(app)
+        reset_verification_rate_limits()
+        self.admin_id = uuid4()
+        self.admin_token = create_access_token({"user_id": str(self.admin_id), "user_type": "admin"})
+        self.user_token = create_access_token({"user_id": str(uuid4()), "user_type": "customer"})
+
+    def test_auth_required_non_admin_rejected(self):
+        # GET /admin/twilio-numbers
+        resp = self.client.get(
+            "/admin/twilio-numbers",
+            headers={"Authorization": f"Bearer {self.user_token}"},
+        )
+        self.assertEqual(resp.status_code, 403)
+        self.assertIn("Admin access required", resp.json()["detail"])
+
+        # POST /admin/twilio-numbers
+        resp = self.client.post(
+            "/admin/twilio-numbers",
+            json={"phone_number": "9876543210"},
+            headers={"Authorization": f"Bearer {self.user_token}"},
+        )
+        self.assertEqual(resp.status_code, 403)
+
+        # GET /admin/twilio-numbers/status
+        resp = self.client.get(
+            "/admin/twilio-numbers/status?phone_number=9876543210",
+            headers={"Authorization": f"Bearer {self.user_token}"},
+        )
+        self.assertEqual(resp.status_code, 403)
+
+    def test_flag_off_returns_503(self):
+        with patch.dict(os.environ, {"CALLS_ENABLED": "false"}):
+            resp = self.client.get(
+                "/admin/twilio-numbers",
+                headers={"Authorization": f"Bearer {self.admin_token}"},
+            )
+            self.assertEqual(resp.status_code, 503)
+            self.assertIn("Calling is not available right now", resp.json()["detail"])
+
+    def test_missing_credentials_returns_503(self):
+        with patch.dict(os.environ, {
+            "CALLS_ENABLED": "true",
+            "TWILIO_ACCOUNT_SID": "",
+            "TWILIO_AUTH_TOKEN": "",
+        }):
+            resp = self.client.get(
+                "/admin/twilio-numbers",
+                headers={"Authorization": f"Bearer {self.admin_token}"},
+            )
+            self.assertEqual(resp.status_code, 503)
+            self.assertIn("credentials", resp.json()["detail"])
+
+    @patch("routers.call_router.list_twilio_verified_caller_ids")
+    def test_get_verified_numbers_list(self, mock_list):
+        mock_list.return_value = [
+            {
+                "sid": "PN_test_123",
+                "phone_number": "+919876543210",
+                "friendly_name": "Test Phone",
+                "date_created": "2026-10-20",
+            }
+        ]
+        with patch.dict(os.environ, {
+            "CALLS_ENABLED": "true",
+            "TWILIO_ACCOUNT_SID": "AC_mock",
+            "TWILIO_AUTH_TOKEN": "token_mock",
+        }):
+            resp = self.client.get(
+                "/admin/twilio-numbers",
+                headers={"Authorization": f"Bearer {self.admin_token}"},
+            )
+            self.assertEqual(resp.status_code, 200)
+            data = resp.json()
+            self.assertEqual(data["total"], 1)
+            self.assertEqual(data["items"][0]["phone_number"], "+91••••••3210")
+            self.assertEqual(data["items"][0]["friendly_name"], "Test Phone")
+
+    @patch("routers.call_router.check_twilio_number_verified")
+    def test_post_already_verified(self, mock_check):
+        mock_check.return_value = True
+        with patch.dict(os.environ, {
+            "CALLS_ENABLED": "true",
+            "TWILIO_ACCOUNT_SID": "AC_mock",
+            "TWILIO_AUTH_TOKEN": "token_mock",
+        }):
+            resp = self.client.post(
+                "/admin/twilio-numbers",
+                json={"phone_number": "9876543210"},
+                headers={"Authorization": f"Bearer {self.admin_token}"},
+            )
+            self.assertEqual(resp.status_code, 200)
+            data = resp.json()
+            self.assertEqual(data["status"], "already_verified")
+            self.assertIsNone(data["validation_code"])
+            self.assertEqual(data["phone_number"], "+91••••••3210")
+            mock_check.assert_called_with("+919876543210", "AC_mock", "token_mock")
+
+    @patch("routers.call_router.request_twilio_caller_id_validation")
+    @patch("routers.call_router.check_twilio_number_verified")
+    def test_post_pending_validation_flow(self, mock_check, mock_request):
+        mock_check.return_value = False
+        mock_request.return_value = {
+            "validation_code": "481920",
+            "call_sid": "CA_val_test",
+        }
+        with patch.dict(os.environ, {
+            "CALLS_ENABLED": "true",
+            "TWILIO_ACCOUNT_SID": "AC_mock",
+            "TWILIO_AUTH_TOKEN": "token_mock",
+        }):
+            resp = self.client.post(
+                "/admin/twilio-numbers",
+                json={"phone_number": "+919876543210"},
+                headers={"Authorization": f"Bearer {self.admin_token}"},
+            )
+            self.assertEqual(resp.status_code, 200)
+            data = resp.json()
+            self.assertEqual(data["status"], "pending")
+            self.assertEqual(data["validation_code"], "481920")
+            self.assertIn("Twilio is calling this number now", data["message"])
+            self.assertEqual(data["phone_number"], "+91••••••3210")
+
+    @patch("routers.call_router.request_twilio_caller_id_validation")
+    @patch("routers.call_router.check_twilio_number_verified")
+    def test_post_rate_limit_exceeded(self, mock_check, mock_request):
+        mock_check.return_value = False
+        mock_request.return_value = {"validation_code": "123456"}
+
+        with patch.dict(os.environ, {
+            "CALLS_ENABLED": "true",
+            "TWILIO_ACCOUNT_SID": "AC_mock",
+            "TWILIO_AUTH_TOKEN": "token_mock",
+        }):
+            # 10 allowed starts
+            for _ in range(10):
+                resp = self.client.post(
+                    "/admin/twilio-numbers",
+                    json={"phone_number": "9876543210"},
+                    headers={"Authorization": f"Bearer {self.admin_token}"},
+                )
+                self.assertEqual(resp.status_code, 200)
+
+            # 11th should be rate-limited (429)
+            resp = self.client.post(
+                "/admin/twilio-numbers",
+                json={"phone_number": "9876543210"},
+                headers={"Authorization": f"Bearer {self.admin_token}"},
+            )
+            self.assertEqual(resp.status_code, 429)
+            self.assertIn("Too many verification attempts", resp.json()["detail"])
+
+    @patch("routers.call_router.check_twilio_number_verified")
+    def test_get_status_polling(self, mock_check):
+        mock_check.return_value = True
+        with patch.dict(os.environ, {
+            "CALLS_ENABLED": "true",
+            "TWILIO_ACCOUNT_SID": "AC_mock",
+            "TWILIO_AUTH_TOKEN": "token_mock",
+        }):
+            resp = self.client.get(
+                "/admin/twilio-numbers/status?phone_number=9876543210",
+                headers={"Authorization": f"Bearer {self.admin_token}"},
+            )
+            self.assertEqual(resp.status_code, 200)
+            data = resp.json()
+            self.assertTrue(data["verified"])
+            self.assertEqual(data["phone_number"], "+91••••••3210")
 
 
 if __name__ == "__main__":

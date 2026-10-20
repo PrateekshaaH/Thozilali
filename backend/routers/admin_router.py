@@ -27,6 +27,7 @@ def get_all_users(
     skip: int = Query(0, ge=0, description="Number of records to skip"),
     limit: int = Query(50, ge=1, le=100, description="Maximum number of records to return (max 100)"),
     user_type: Optional[str] = Query(None, description="Filter by user_type: customer, provider, admin"),
+    search: Optional[str] = Query(None, description="Search by name, phone number, or email"),
     db: Session = Depends(get_db),
     admin_user: dict = Depends(require_admin),
 ):
@@ -38,6 +39,12 @@ def get_all_users(
 
     if user_type:
         query = query.filter(User.user_type == user_type.lower())
+
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            (User.full_name.ilike(term)) | (User.phone_number.ilike(term)) | (User.email.ilike(term))
+        )
 
     total = query.count()
     users = query.order_by(User.created_at.desc()).offset(skip).limit(limit).all()

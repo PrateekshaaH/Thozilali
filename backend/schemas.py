@@ -381,3 +381,32 @@ class CallLogListResponse(BaseModel):
     pages: int
 
 
+# Twilio Number Verification Schemas (Trial Accounts)
+class TwilioVerifiedNumberItem(BaseModel):
+    sid: str
+    phone_number: str
+    friendly_name: Optional[str] = None
+    date_created: Optional[str] = None
+
+
+class TwilioVerifiedNumberListResponse(BaseModel):
+    items: List[TwilioVerifiedNumberItem]
+    total: int
+
+
+class TwilioVerifyRequest(BaseModel):
+    phone_number: str = Field(..., min_length=10, max_length=20, description="10-digit or E.164 phone number")
+
+
+class TwilioVerifyResponse(BaseModel):
+    phone_number: str
+    status: str
+    message: str
+    validation_code: Optional[str] = None
+
+
+class TwilioStatusResponse(BaseModel):
+    phone_number: str
+    verified: bool
+
+

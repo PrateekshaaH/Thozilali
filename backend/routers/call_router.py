@@ -15,15 +15,26 @@ from schemas import (
     CallConfigResponse,
     CallLogListResponse,
     CallLogItem,
+    TwilioVerifiedNumberItem,
+    TwilioVerifiedNumberListResponse,
+    TwilioVerifyRequest,
+    TwilioVerifyResponse,
+    TwilioStatusResponse,
 )
 from auth import get_current_user
 from services.call_service import (
     normalize_phone_e164,
     mask_phone,
+    mask_phone_display,
     validate_twilio_signature,
     check_call_rate_limit,
     record_call_start,
     initiate_twilio_call,
+    check_verification_rate_limit,
+    record_verification_start,
+    list_twilio_verified_caller_ids,
+    check_twilio_number_verified,
+    request_twilio_caller_id_validation,
     CallBridgeError,
 )
 
@@ -361,3 +372,152 @@ def get_admin_call_logs(
         limit=limit,
         pages=pages,
     )
+
+
+def _check_twilio_enabled():
+    calls_enabled = os.getenv("CALLS_ENABLED", "false").strip().lower() == "true"
+    if not calls_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Calling is not available right now. Enable CALLS_ENABLED in settings.",
+        )
+    account_sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+    auth_token = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+    if not account_sid or not auth_token:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Twilio credentials (TWILIO_ACCOUNT_SID or TWILIO_AUTH_TOKEN) are missing.",
+        )
+    return account_sid, auth_token
+
+
+@router.get("/admin/twilio-numbers", response_model=TwilioVerifiedNumberListResponse)
+def get_twilio_verified_numbers(
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    List verified Outgoing Caller IDs from Twilio (live check; admin only).
+    """
+    if current_user.get("user_type") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required.",
+        )
+    account_sid, auth_token = _check_twilio_enabled()
+
+    try:
+        raw_ids = list_twilio_verified_caller_ids(account_sid, auth_token)
+        items = []
+        for item in raw_ids:
+            raw_phone = item.get("phone_number", "")
+            items.append(
+                TwilioVerifiedNumberItem(
+                    sid=item.get("sid", ""),
+                    phone_number=mask_phone_display(raw_phone),
+                    friendly_name=item.get("friendly_name"),
+                    date_created=item.get("date_created"),
+                )
+            )
+        return TwilioVerifiedNumberListResponse(items=items, total=len(items))
+    except CallBridgeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(e),
+        )
+
+
+@router.post("/admin/twilio-numbers", response_model=TwilioVerifyResponse)
+def start_twilio_number_verification(
+    payload: TwilioVerifyRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    Initiate Twilio caller ID validation request for a phone number.
+    Rate limited to 10 starts per admin per hour.
+    """
+    if current_user.get("user_type") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required.",
+        )
+    account_sid, auth_token = _check_twilio_enabled()
+
+    admin_id = str(current_user.get("user_id"))
+    if not check_verification_rate_limit(admin_id):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many verification attempts. Maximum 10 verification starts per hour.",
+        )
+
+    phone_e164 = normalize_phone_e164(payload.phone_number)
+    if not phone_e164 or len(phone_e164) < 11:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid phone number format. Please provide a valid 10-digit or E.164 phone number.",
+        )
+
+    # 1. Check if already verified
+    try:
+        if check_twilio_number_verified(phone_e164, account_sid, auth_token):
+            return TwilioVerifyResponse(
+                phone_number=mask_phone_display(phone_e164),
+                status="already_verified",
+                message="This phone number is already verified in your Twilio account.",
+                validation_code=None,
+            )
+    except CallBridgeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Failed to check Twilio verification status: {e}",
+        )
+
+    # 2. Start validation request
+    try:
+        res = request_twilio_caller_id_validation(
+            phone_e164=phone_e164,
+            account_sid=account_sid,
+            auth_token=auth_token,
+            friendly_name="Thozilali test",
+        )
+        record_verification_start(admin_id)
+        validation_code = str(res.get("validation_code", ""))
+        return TwilioVerifyResponse(
+            phone_number=mask_phone_display(phone_e164),
+            status="pending",
+            message="Twilio is calling this number now. Whoever answers must enter this code on the phone keypad.",
+            validation_code=validation_code,
+        )
+    except CallBridgeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST if getattr(e, 'status_code', 500) == 400 else status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Verification request failed: {e}",
+        )
+
+
+@router.get("/admin/twilio-numbers/status", response_model=TwilioStatusResponse)
+def check_twilio_number_status(
+    phone_number: str = Query(..., description="Phone number to check verification status for"),
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    Check if a specific phone number is now verified in Twilio Outgoing Caller IDs.
+    """
+    if current_user.get("user_type") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required.",
+        )
+    account_sid, auth_token = _check_twilio_enabled()
+
+    phone_e164 = normalize_phone_e164(phone_number)
+    try:
+        is_verified = check_twilio_number_verified(phone_e164, account_sid, auth_token)
+        return TwilioStatusResponse(
+            phone_number=mask_phone_display(phone_e164),
+            verified=is_verified,
+        )
+    except CallBridgeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Failed to check status: {e}",
+        )

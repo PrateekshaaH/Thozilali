@@ -55,6 +55,22 @@ def mask_phone(phone: Optional[str]) -> str:
     return f"{clean[:4]}******{clean[-2:]}"
 
 
+def mask_phone_display(phone: Optional[str]) -> str:
+    """
+    Mask phone number for display in admin Twilio verification table.
+    e.g. +919876543210 -> +91••••••3210
+    """
+    if not phone:
+        return "N/A"
+    clean = str(phone).strip()
+    if clean.startswith("+91") and len(clean) >= 12:
+        return f"+91••••••{clean[-4:]}"
+    if len(clean) >= 8:
+        prefix = clean[:3] if clean.startswith("+") else clean[:2]
+        return f"{prefix}••••••{clean[-4:]}"
+    return "****"
+
+
 def validate_twilio_signature(
     url: str,
     params: Dict[str, Any],
@@ -177,4 +193,140 @@ def initiate_twilio_call(
         raise CallBridgeError("Twilio connection timed out", status_code=504)
     except httpx.RequestError as e:
         logger.error("Twilio API network error: %s", type(e).__name__)
+        raise CallBridgeError(f"Twilio network error: {type(e).__name__}", status_code=502)
+
+
+# Rate limiting for Twilio caller ID validation requests (max 10 starts per admin per hour)
+_verification_start_timestamps = defaultdict(list)
+
+
+def check_verification_rate_limit(admin_id: str, max_starts: int = 10, window_seconds: int = 3600) -> bool:
+    """
+    Check if admin has exceeded the verification request rate limit (max 10 starts per hour).
+    """
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(seconds=window_seconds)
+
+    history = [t for t in _verification_start_timestamps[str(admin_id)] if t > cutoff]
+    _verification_start_timestamps[str(admin_id)] = history
+
+    return len(history) < max_starts
+
+
+def record_verification_start(admin_id: str) -> None:
+    """Record an initiated verification request for rate limiting."""
+    now = datetime.now(timezone.utc)
+    _verification_start_timestamps[str(admin_id)].append(now)
+
+
+def reset_verification_rate_limits() -> None:
+    """Reset the in-memory verification start history (useful for test suites)."""
+    _verification_start_timestamps.clear()
+
+
+def list_twilio_verified_caller_ids(
+    account_sid: str,
+    auth_token: str,
+    timeout_seconds: float = 10.0,
+) -> list[Dict[str, Any]]:
+    """
+    Fetch all verified Outgoing Caller IDs from Twilio REST API.
+    """
+    url = f"https://api.twilio.com/2010-04-01/Accounts/{account_sid}/OutgoingCallerIds.json"
+    logger.info("Fetching Twilio Outgoing Caller IDs list")
+    try:
+        with httpx.Client(timeout=timeout_seconds) as client:
+            resp = client.get(url, auth=(account_sid, auth_token))
+            if not resp.is_success:
+                logger.error("Twilio Outgoing Caller IDs fetch failed (%d): %s", resp.status_code, resp.text[:200])
+                raise CallBridgeError(
+                    f"Failed to fetch Twilio verified numbers ({resp.status_code})",
+                    status_code=resp.status_code,
+                )
+            data = resp.json()
+            return data.get("outgoing_caller_ids", [])
+    except httpx.TimeoutException:
+        logger.error("Twilio Outgoing Caller IDs request timed out after %s seconds", timeout_seconds)
+        raise CallBridgeError("Twilio connection timed out", status_code=504)
+    except httpx.RequestError as e:
+        logger.error("Twilio Outgoing Caller IDs network error: %s", type(e).__name__)
+        raise CallBridgeError(f"Twilio network error: {type(e).__name__}", status_code=502)
+
+
+def check_twilio_number_verified(
+    phone_e164: str,
+    account_sid: str,
+    auth_token: str,
+    timeout_seconds: float = 10.0,
+) -> bool:
+    """
+    Check if a specific E.164 phone number is verified in Twilio Outgoing Caller IDs.
+    """
+    from urllib.parse import quote_plus
+    encoded_phone = quote_plus(phone_e164)
+    url = f"https://api.twilio.com/2010-04-01/Accounts/{account_sid}/OutgoingCallerIds.json?PhoneNumber={encoded_phone}"
+    masked = mask_phone_display(phone_e164)
+    logger.info("Checking Twilio verification status for %s", masked)
+    try:
+        with httpx.Client(timeout=timeout_seconds) as client:
+            resp = client.get(url, auth=(account_sid, auth_token))
+            if not resp.is_success:
+                logger.error("Twilio status check failed (%d): %s", resp.status_code, resp.text[:200])
+                raise CallBridgeError(
+                    f"Failed to check Twilio number status ({resp.status_code})",
+                    status_code=resp.status_code,
+                )
+            data = resp.json()
+            items = data.get("outgoing_caller_ids", [])
+            for item in items:
+                if item.get("phone_number") == phone_e164:
+                    return True
+            return False
+    except httpx.TimeoutException:
+        logger.error("Twilio status check timed out after %s seconds", timeout_seconds)
+        raise CallBridgeError("Twilio connection timed out", status_code=504)
+    except httpx.RequestError as e:
+        logger.error("Twilio status check network error: %s", type(e).__name__)
+        raise CallBridgeError(f"Twilio network error: {type(e).__name__}", status_code=502)
+
+
+def request_twilio_caller_id_validation(
+    phone_e164: str,
+    account_sid: str,
+    auth_token: str,
+    friendly_name: str = "Thozilali test",
+    timeout_seconds: float = 10.0,
+) -> Dict[str, Any]:
+    """
+    Initiate a Twilio Outgoing Caller ID validation call to a phone number.
+    Twilio calls the number and asks the person to enter the validation_code.
+    """
+    url = f"https://api.twilio.com/2010-04-01/Accounts/{account_sid}/OutgoingCallerIds.json"
+    data = {
+        "PhoneNumber": phone_e164,
+        "FriendlyName": friendly_name,
+    }
+    masked = mask_phone_display(phone_e164)
+    logger.info("Starting Twilio caller ID validation request for %s", masked)
+    try:
+        with httpx.Client(timeout=timeout_seconds) as client:
+            resp = client.post(url, data=data, auth=(account_sid, auth_token))
+            if not resp.is_success:
+                logger.error("Twilio validation request failed (%d): %s", resp.status_code, resp.text[:200])
+                err_msg = ""
+                try:
+                    err_json = resp.json()
+                    err_msg = err_json.get("message", "")
+                except Exception:
+                    err_msg = resp.text[:100]
+                raise CallBridgeError(
+                    f"Twilio validation request failed: {err_msg}",
+                    status_code=resp.status_code,
+                )
+            return resp.json()
+    except httpx.TimeoutException:
+        logger.error("Twilio validation request timed out after %s seconds", timeout_seconds)
+        raise CallBridgeError("Twilio connection timed out", status_code=504)
+    except httpx.RequestError as e:
+        logger.error("Twilio validation request network error: %s", type(e).__name__)
         raise CallBridgeError(f"Twilio network error: {type(e).__name__}", status_code=502)
