@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS call_logs (
 -- 2. Update Admin Email for OTP Delivery
 -- Replace 'PUT_ADMIN_EMAIL_HERE' with your real administrator email address.
 -- Until updated, admin logins with phone 7777777777 will fall back to on-screen Dev OTP.
-UPDATE users SET email = 'thozilali.app@gmail.com' WHERE phone_number = '7777777777';
+UPDATE users SET email = 'PUT_ADMIN_EMAIL_HERE' WHERE phone_number = '7777777777';
 
 -- 3. Indexes for Call Log query performance, filters, and admin dashboard
 CREATE INDEX IF NOT EXISTS idx_call_logs_booking_id ON call_logs (booking_id);
